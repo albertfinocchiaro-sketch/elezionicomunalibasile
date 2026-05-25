@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Raccolta Voti — Elezioni Messina 2024</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07070e;--sf:#0f0f1a;--s2:#16162280;--s3:#1c1c2e;--bd:#252535;--bd2:#30304a;
+  --tx:#eeeef8;--mu:#7777a0;--dm:#44445a;--ok:#2ecc8e;--er:#ff4466;--ac:#6c63ff;--r:12px;--rs:8px;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;overflow-x:hidden;}
+::-webkit-scrollbar{width:5px;height:5px;}::-webkit-scrollbar-thumb{background:var(--bd2);border-radius:3px;}
+
+/* HEADER */
+#H{background:rgba(10,10,20,.97);border-bottom:1px solid var(--bd);padding:0 20px;height:54px;
+   display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:200;backdrop-filter:blur(16px);}
+#H h1{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:2px;
+      background:linear-gradient(135deg,#fff,#aac);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;white-space:nowrap;}
+.nb{background:none;border:none;color:var(--mu);font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;
+    padding:4px 10px;border-radius:5px;cursor:pointer;transition:all .15s;white-space:nowrap;}
+.nb:hover,.nb.on{background:var(--s3);color:var(--tx);}
+.hr{margin-left:auto;display:flex;gap:7px;align-items:center;}
+.hs{font-family:'DM Mono',monospace;font-size:11px;color:var(--mu);background:var(--s3);
+    border:1px solid var(--bd);border-radius:5px;padding:3px 9px;white-space:nowrap;}
+.hs b{color:var(--tx);}
+.bxl{background:linear-gradient(135deg,#1a6b4a,#0e8a5e);border:none;border-radius:6px;color:#fff;
+     font-family:'DM Sans',sans-serif;font-size:11px;font-weight:600;padding:5px 12px;cursor:pointer;white-space:nowrap;}
+.bxl:hover{opacity:.85;}
+
+/* VIEWS */
+.view{display:none;}.view.on{display:block;}
+#IV.on{display:grid;grid-template-columns:256px 1fr;min-height:calc(100vh - 54px);}
+
+/* HOME */
+#HV{padding:20px 24px;}
+.krow{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:20px;}
+.kc{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:16px;}
+.kl{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--mu);margin-bottom:5px;}
+.kv{font-family:'Bebas Neue',sans-serif;font-size:34px;letter-spacing:1px;line-height:1;}
+.ks{font-size:11px;color:var(--mu);margin-top:2px;}
+.kpb{height:3px;background:var(--bd);border-radius:2px;margin-top:8px;}
+.kpf{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--ac),#a78bfa);transition:width .5s;}
+.st{font-family:'Bebas Neue',sans-serif;font-size:13px;letter-spacing:2px;color:var(--mu);
+    text-transform:uppercase;margin:18px 0 10px;display:flex;align-items:center;gap:8px;}
+.st::after{content:'';flex:1;height:1px;background:var(--bd);}
+
+/* SINDACO */
+.sg{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:4px;}
+.sc{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:12px 10px;
+    text-align:center;position:relative;overflow:hidden;}
+.sc::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--c,#555);}
+.se{font-size:24px;margin-bottom:4px;}
+.sn{font-size:11px;font-weight:600;line-height:1.2;margin-bottom:5px;}
+.sv{font-family:'Bebas Neue',sans-serif;font-size:28px;line-height:1;color:var(--c,var(--mu));}
+.sp{font-size:10px;color:var(--mu);}
+
+/* LISTE HOME */
+.lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;margin-bottom:4px;}
+.lc{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:12px;
+    cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:10px;position:relative;overflow:hidden;}
+.lc::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--lc,#555);}
+.lc:hover{border-color:var(--bd2);background:var(--s3);transform:translateY(-1px);}
+.ll{display:none;}
+.li{flex:1;min-width:0;}
+.ln{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--mu);}
+.lnm{font-size:12px;font-weight:600;line-height:1.2;}
+.ls{font-size:10px;color:var(--mu);margin-top:1px;}
+.lv{text-align:right;flex-shrink:0;}
+.lvn{font-family:'Bebas Neue',sans-serif;font-size:22px;line-height:1;color:var(--lc,var(--mu));}
+.lvl{font-size:10px;color:var(--mu);}
+
+/* MUNI HOME */
+.mc{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;}
+.mhc{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:14px;}
+.mht{font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:1px;color:var(--mu);margin-bottom:10px;}
+.mhr{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04);}
+.mhr:last-child{border:none;}
+.mhco{font-size:9px;font-weight:700;letter-spacing:1px;padding:2px 6px;border-radius:3px;flex-shrink:0;text-transform:uppercase;}
+.cd{background:rgba(74,158,255,.15);color:#4a9eff;border:1px solid rgba(74,158,255,.3);}
+.cs{background:rgba(239,68,68,.15);color:#ef4444;border:1px solid rgba(239,68,68,.3);}
+.scn{background:rgba(232,197,71,.15);color:#e8c547;border:1px solid rgba(232,197,71,.3);}
+.mhcn{flex:1;font-size:12px;font-weight:500;}
+.mhcv{font-family:'DM Mono',monospace;font-size:13px;font-weight:600;}
+
+/* QUARTIERI HOME — nuova sezione */
+.qg{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px;margin-bottom:4px;}
+.qhc{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:14px;}
+.qht{font-family:'Bebas Neue',sans-serif;font-size:13px;letter-spacing:1px;color:var(--mu);margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;}
+.qhr{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.03);}
+.qhr:last-child{border:none;}
+.qhl{font-size:11px;font-weight:500;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.qhv{font-family:'DM Mono',monospace;font-size:12px;font-weight:600;color:var(--tx);}
+.qhm{font-size:9px;color:var(--mu);margin-left:2px;}
+
+/* SIDEBAR */
+.sb{background:var(--sf);border-right:1px solid var(--bd);overflow-y:auto;
+    height:calc(100vh - 54px);position:sticky;top:54px;display:flex;flex-direction:column;}
+.sbt{padding:10px;border-bottom:1px solid var(--bd);position:sticky;top:0;background:var(--sf);z-index:10;flex-shrink:0;}
+.sbt h2{font-family:'Bebas Neue',sans-serif;font-size:13px;letter-spacing:1.5px;color:var(--mu);margin-bottom:5px;}
+.sr{width:100%;background:var(--bg);border:1px solid var(--bd);border-radius:var(--rs);
+    padding:6px 10px;color:var(--tx);font-family:'DM Sans',sans-serif;font-size:12px;outline:none;}
+.sr:focus{border-color:var(--ac);}
+.sr::placeholder{color:var(--dm);}
+.pb{height:2px;background:var(--bd);border-radius:1px;margin-top:5px;}
+.pf{height:100%;background:linear-gradient(90deg,var(--ac),#a78bfa);border-radius:1px;transition:width .4s;}
+.mg{border-bottom:1px solid rgba(255,255,255,.04);}
+.ml{padding:6px 10px 2px;font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--dm);}
+.sbb{width:100%;text-align:left;background:none;border:none;padding:5px 10px;cursor:pointer;
+     display:flex;align-items:center;gap:6px;color:var(--tx);font-family:'DM Sans',sans-serif;
+     font-size:11px;border-left:3px solid transparent;transition:background .12s;}
+.sbb:hover{background:var(--s3);}
+.sbb.on{background:rgba(108,99,255,.1);border-left-color:var(--ac);}
+.sbn{font-family:'DM Mono',monospace;font-size:10px;color:var(--mu);min-width:24px;}
+.sbb.on .sbn{color:var(--ac);}
+.sbz{font-size:10px;color:var(--mu);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.sbb.on .sbz{color:var(--tx);}
+.dd{width:5px;height:5px;border-radius:50%;background:var(--ok);flex-shrink:0;}
+
+/* CONTENT AREA */
+.ca{display:flex;flex-direction:column;overflow:hidden;}
+.lsb{background:var(--sf);border-bottom:1px solid var(--bd);padding:6px 18px;
+     display:flex;gap:4px;flex-wrap:wrap;align-items:center;position:sticky;top:0;z-index:5;}
+.lsbl{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--mu);margin-right:2px;}
+.lsbtn{background:none;border:1px solid var(--bd);border-radius:4px;color:var(--mu);
+       font-family:'DM Sans',sans-serif;font-size:10px;font-weight:500;padding:2px 8px;cursor:pointer;transition:all .15s;}
+.lsbtn:hover{background:var(--s3);color:var(--tx);}
+.lsbtn.on{color:var(--tx);border-color:var(--lc,var(--ac));background:var(--s3);}
+
+.cta{padding:18px 22px;overflow-y:auto;max-height:calc(100vh - 54px - 40px - 52px);}
+
+.secb{display:flex;align-items:flex-start;gap:10px;background:var(--sf);
+      border:1px solid var(--bd);border-radius:var(--r);padding:10px 14px;margin-bottom:6px;}
+.secbn{font-family:'Bebas Neue',sans-serif;font-size:36px;color:var(--ac);line-height:1;}
+.secbi strong{font-size:12px;font-weight:600;display:block;}
+.secbi span{font-size:11px;color:var(--mu);}
+.mt{display:inline-block;font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+    padding:2px 7px;border-radius:3px;background:rgba(108,99,255,.12);color:var(--ac);
+    border:1px solid rgba(108,99,255,.25);margin-bottom:12px;}
+
+/* SECTION SUB TITLE */
+.ss{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--mu);
+    margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+.ss::after{content:'';flex:1;height:1px;background:var(--bd);}
+
+/* TABS */
+.tabs{display:flex;gap:2px;margin-bottom:12px;background:var(--sf);border:1px solid var(--bd);
+      border-radius:var(--rs);padding:2px;width:fit-content;flex-wrap:wrap;}
+.tb{background:none;border:none;border-radius:4px;color:var(--mu);font-family:'DM Sans',sans-serif;
+    font-size:10px;font-weight:600;padding:4px 10px;cursor:pointer;transition:all .15s;}
+.tb.on{background:var(--s3);color:var(--tx);}
+
+/* INPUT GRIDS */
+.sig{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:7px;margin-bottom:16px;}
+.sic{background:var(--sf);border:1px solid var(--bd);border-radius:var(--rs);padding:9px 11px;border-left:3px solid var(--c,#555);}
+.sin{font-size:11px;font-weight:600;margin-bottom:7px;}
+.sir{display:flex;align-items:center;gap:4px;}
+.sis{background:var(--s3);border:1px solid var(--bd);border-radius:4px;color:var(--mu);
+     font-size:13px;width:26px;height:26px;cursor:pointer;display:flex;align-items:center;
+     justify-content:center;flex-shrink:0;transition:all .12s;}
+.sis:hover{background:var(--bd2);color:var(--tx);}
+.sii{flex:1;background:var(--bg);border:1px solid var(--bd);border-radius:4px;padding:3px 5px;
+     color:var(--tx);font-family:'DM Mono',monospace;font-size:15px;font-weight:600;
+     text-align:center;outline:none;min-width:0;transition:border-color .2s;}
+
+/* MUNI PRESIDENTE INPUT */
+.mig{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:7px;margin-bottom:16px;}
+.mic{background:var(--sf);border:1px solid var(--bd);border-radius:var(--rs);padding:9px 11px;}
+.mit{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--mu);margin-bottom:7px;}
+.mir{display:flex;align-items:center;gap:5px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.04);}
+.mir:last-child{border:none;}
+.mico{font-size:8px;font-weight:700;letter-spacing:1px;padding:2px 4px;border-radius:2px;flex-shrink:0;text-transform:uppercase;}
+.micn{flex:1;font-size:10px;font-weight:500;}
+.mii{width:52px;background:var(--bg);border:1px solid var(--bd);border-radius:3px;padding:3px 4px;
+     color:var(--tx);font-family:'DM Mono',monospace;font-size:12px;text-align:center;outline:none;}
+.mii:focus{border-color:var(--ac);}
+
+/* LISTE INPUT */
+.lig{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:7px;margin-bottom:16px;}
+.lic2{background:var(--sf);border:1px solid var(--bd);border-radius:var(--rs);padding:9px 11px;
+      border-left:3px solid var(--lc,#555);cursor:pointer;}
+.lih{display:flex;align-items:center;gap:6px;margin-bottom:7px;}
+.lilg{font-size:15px;}
+.linm{font-size:11px;font-weight:600;flex:1;line-height:1.2;}
+.liid{font-size:9px;color:var(--mu);}
+.lir{display:flex;align-items:center;gap:4px;}
+.lis{background:var(--s3);border:1px solid var(--bd);border-radius:4px;color:var(--mu);
+     font-size:13px;width:26px;height:26px;cursor:pointer;display:flex;align-items:center;
+     justify-content:center;flex-shrink:0;}
+.lis:hover{background:var(--bd2);color:var(--tx);}
+.lii{flex:1;background:var(--bg);border:1px solid var(--bd);border-radius:4px;padding:3px 5px;
+     color:var(--tx);font-family:'DM Mono',monospace;font-size:15px;font-weight:600;
+     text-align:center;outline:none;min-width:0;}
+
+/* CAND GRID */
+.cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:5px;margin-bottom:18px;}
+.cr{display:flex;align-items:center;background:var(--sf);border:1px solid var(--bd);
+    border-radius:var(--rs);padding:4px 8px;gap:6px;}
+.cr.hv{border-color:rgba(46,204,142,.3);background:rgba(46,204,142,.03);}
+.ci{font-family:'DM Mono',monospace;font-size:9px;color:var(--dm);min-width:14px;}
+.cn{flex:1;font-size:11px;font-weight:500;line-height:1.3;overflow:hidden;text-overflow:ellipsis;}
+.ci2{width:52px;background:var(--bg);border:1px solid var(--bd);border-radius:3px;padding:3px 4px;
+     color:var(--tx);font-family:'DM Mono',monospace;font-size:12px;text-align:center;outline:none;}
+.ci2:focus{border-color:var(--ac);}
+
+/* QUARTIERE CAND SECTION */
+.qcs{margin-bottom:18px;}
+.qch{font-size:11px;font-weight:600;color:var(--tx);margin-bottom:6px;padding:6px 10px;
+     background:var(--s3);border-radius:5px;border-left:3px solid var(--ac);}
+
+/* SAVE BAR */
+.svb{display:flex;gap:7px;align-items:center;padding:12px 22px 10px;border-top:1px solid var(--bd);
+     background:var(--bg);flex-shrink:0;}
+.bsv{background:linear-gradient(135deg,var(--ac),#8b5cf6);border:none;border-radius:6px;color:#fff;
+     font-family:'DM Sans',sans-serif;font-weight:600;font-size:12px;padding:8px 20px;cursor:pointer;}
+.bsv:hover{opacity:.9;}.bsv:active{transform:scale(.98);}
+.bcl{background:transparent;border:1px solid var(--bd);border-radius:6px;color:var(--mu);
+     font-family:'DM Sans',sans-serif;font-size:12px;padding:8px 14px;cursor:pointer;}
+.bcl:hover{border-color:var(--er);color:var(--er);}
+.sok{font-size:11px;color:var(--ok);opacity:0;transition:opacity .3s;}
+.sok.on{opacity:1;}
+
+.ph{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:360px;gap:10px;color:var(--mu);}
+.phi{font-size:48px;opacity:.2;}
+.phh{font-size:16px;font-weight:500;}
+.php{font-size:12px;max-width:280px;text-align:center;line-height:1.6;opacity:.7;}
+
+@media(max-width:840px){
+  #IV.on{grid-template-columns:1fr;}
+  .sb{height:190px;position:relative;top:0;}
+  .krow{grid-template-columns:1fr 1fr;}
+  .sg{grid-template-columns:repeat(3,1fr);}
+}
+</style>
+</head>
+<body>
+
+<header id="H">
+  <h1>🗳 ELEZIONI MESSINA 2024</h1>
+  <nav style="display:flex;gap:2px;">
+    <button class="nb on" onclick="showV('home')" id="nH">🏠 Home</button>
+    <button class="nb" onclick="showV('input')" id="nI">✏️ Inserisci Voti</button>
+  </nav>
+  <div class="hr">
+    <span class="hs">Sezioni: <b id="hD">0</b>/253</span>
+    <button class="bxl" onclick="exportExcel()">📥 Esporta Excel</button>
+  </div>
+</header>
+
+<div id="HV" class="view on">
+<div style="padding:18px 22px;">
+  <div class="krow">
+    <div class="kc"><div class="kl">Sezioni Inserite</div><div class="kv" id="kD">0</div>
+      <div class="ks">su 253 totali</div><div class="kpb"><div class="kpf" id="kF" style="width:0%"></div></div></div>
+    <div class="kc"><div class="kl">Tot. Voti Lista</div><div class="kv" id="kVL">0</div><div class="ks" id="kVLs">liste consiglio</div></div>
+    <div class="kc"><div class="kl">Tot. Preferenze</div><div class="kv" id="kPR">0</div><div class="ks">tutti i candidati</div></div>
+    <div class="kc"><div class="kl">Schede Bianche</div><div class="kv" id="kBI">0</div><div class="ks">totale sezioni inserite</div></div>
+    <div class="kc"><div class="kl">Schede Nulle</div><div class="kv" id="kNU">0</div><div class="ks">totale sezioni inserite</div></div>
+  </div>
+  <div class="st">🏆 Candidati a Sindaco</div>
+  <div class="sg" id="hSind"></div>
+  <div class="st">📋 Voti di Lista — Consiglio Comunale</div>
+  <div class="lg" id="hListe"></div>
+  <div class="st">🏛️ Presidenti di Municipalità</div>
+  <div class="mc" id="hMuni"></div>
+  <div class="st">🏘️ Candidati Consigli di Quartiere</div>
+  <div class="qg" id="hQuart"></div>
+</div>
+</div>
+
+<div id="IV" class="view">
+  <div class="sb" id="sbEl">
+    <div class="sbt"><h2>Sezioni Elettorali</h2>
+      <input class="sr" id="srch" type="text" placeholder="Cerca sezione o zona..." oninput="filterSez()">
+      <div class="pb"><div class="pf" id="pF" style="width:0%"></div></div>
+    </div>
+    <div id="sL"></div>
+  </div>
+  <div class="ca">
+    <div class="lsb" id="lsb"><span class="lsbl">Lista:</span></div>
+    <div class="cta" id="cta">
+      <div class="ph"><div class="phi">🗳</div><h3 class="phh">Seleziona una sezione</h3>
+        <p class="php">Scegli una sezione dalla barra laterale per iniziare l'inserimento dei voti.</p></div>
+    </div>
+    <div class="svb" id="svb" style="display:none;">
+      <button class="bsv" onclick="saveSez()">💾 Salva Sezione</button>
+      <button class="bcl" onclick="clearSez()">Cancella tutto</button>
+      <span class="sok" id="sOk">✅ Salvata!</span>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  DATI SINDACI
+// ═══════════════════════════════════════════════════════════
+const SIND=[
+  {id:'basile',  n:'Federico Basile',   e:'🏛️',c:'#4a9eff'},
+  {id:'scurria', n:'Marcello Scurria',  e:'⭐', c:'#f97316'},
+  {id:'russo',   n:'Antonella Russo',   e:'🌹', c:'#ec4899'},
+  {id:'sciacca', n:'Gaetano Sciacca',   e:'🟢', c:'#22c55e'},
+  {id:'valvieri',n:'Lillo Valvieri',    e:'🔶', c:'#f59e0b'},
+];
+
+// ═══════════════════════════════════════════════════════════
+//  CANDIDATI PRESIDENTI MUNICIPALITÀ
+// ═══════════════════════════════════════════════════════════
+const MPRES={
+  'PRIMA':   [{id:'c1',n:'Alessandro Costa',    c:'cd'},{id:'b1',n:'Giovanni Bonfiglio', c:'cs'},{id:'m1',n:'Enzo Messina',        c:'scn'}],
+  'SECONDA': [{id:'c2',n:'Davide Siracusano',   c:'cd'},{id:'b2',n:'Francesco Carabellò',c:'cs'},{id:'m2',n:'Nico Raffa',          c:'scn'}],
+  'TERZA':   [{id:'c3',n:'Alessandro Cacciotto',c:'cd'},{id:'b3',n:'Roberto Smedile',    c:'cs'},{id:'m3',n:"Lino Cucè",           c:'scn'}],
+  'QUARTA':  [{id:'c4',n:'Nicola Cucinotta',    c:'cd'},{id:'b4',n:"Santino Cannavò",    c:'cs'},{id:'m4',n:'Renato Coletta',      c:'scn'}],
+  'QUINTA':  [{id:'c5',n:'Raffaele Verso',      c:'cd'},{id:'b5',n:'Pippo Picciotto',    c:'cs'},{id:'m5',n:'Beatrice Belfiore',   c:'scn'}],
+  'SESTA':   [{id:'c6',n:'Salvatore Scandurra', c:'cd'},{id:'b6',n:'Mariella Valbruzzi', c:'cs'},{id:'m6',n:'Sacha Cardile',       c:'scn'}],
+  'SETTIMA': [{id:'c7',n:'Francesco Pagano',    c:'cd'},{id:'b7',n:'Salvatore Grosso',   c:'cs'},{id:'m7',n:"Ninni Caprì",         c:'scn'}],
+};
+const CL={cd:'CD',cs:'CS',scn:'SCN'};
+const CLCSS={cd:'cd',cs:'cs',scn:'scn'};
+
+// ═══════════════════════════════════════════════════════════
+//  LISTE CONSIGLIO COMUNALE
+// ═══════════════════════════════════════════════════════════
+const LISTE=[
+  {id:1, n:"BASILE SINDACO",          e:"🏛️",c:"#e06b4a",bg:"rgba(224,107,74,.15)",bd:"rgba(224,107,74,.3)",
+   cands:["ALLERUZZO GIOVAMBATTISTA","ARCOVITO GABRIELE","BELLINGHIERI NICOLO'","BENEDETTO FRANCESCO","BERNAVA VALERIO","BOEMI ANTONIO","BRANCATELLI CALOGERO","CANNAVO' MELANIA","CANTIO GIUSEPPE","CAPONE VALENTINA","CARBONE MARIANA","DE CARO FEDELE","FALCONE LOREDANA","FLORIO NOEMI","FOTI DIEGO","GATTELLARI EMANUELA","GENITORI GIOVANNA","INDAIMO DIEGO","IPSARO PASSIONE ANDREA","LA BARBERA VITO GIANLUCA","LA TORRE MICHELE","MADDOCCO NICOLA","MAIURI ANNA MARIA","MAJOLINO GAETANO","MAMONE GIUSEPPINA","MARINO GIULIANA","PEZZINO LETTERIA","PREVITI CARMELO","PULITANO' MASSIMO","RIZZO DOMENICO","VENUTI PIETRO","ZUCCALA' GIOVANNI"]},
+  {id:2, n:"DE LUCA SINDACO DI SICILIA",e:"🔵",c:"#4a9eff",bg:"rgba(74,158,255,.15)",bd:"rgba(74,158,255,.3)",
+   cands:["AGRILLO GIUSEPPE","ALESSI VIVIANA","AMATO ORAZIO","AMMENDOLA FIORENZO","BUNGAY JOHN","CAMPISI LORIS","CATANZARO ANTONINO","COLETTA ADRIANA","D'ANGELO ANTONINO","FALCONE AURORA","FAZIO SOFIA","FORAMI IRIS","FRAGALE GIULIO","JAYASUNDARA M.S.","JAYAWARDENA M.S.","LA ROCCA GIULIA","LO GIUDICE LUIGI","LUPO' GIACOMO","MANNINO MARTINA","MAROTTA CHRISTIAN","MELLINI BEATRICE","MERRINO LIANA","MONTELEONE LORENZO","OCCHINO MARCO","PELLEGRINO GIOVANNI","PULEJO MARIA","REYES MARIA CRISTINA","ROMANO DANIELE","RUELLO LORENA","SCIPILLITI MARCO","SPARAINO ANGELO","VICIDOMINI CARMINE"]},
+  {id:3, n:"SUD CHIAMA NORD",          e:"🧭",c:"#e8c547",bg:"rgba(232,197,71,.15)",bd:"rgba(232,197,71,.3)",
+   cands:["ASQUINI VALERIA","BONASERA VINCENZA","BUSA' GIUSEPPE","CACACE MAURIZIO","CALAFIORE ALESSANDRA","CANNATA LETTERIA","CARRERI ANTONINO","CARUSO SALVATORE","CARUSO VINCENZO","CILIBERTO ATTILIO","CIPOLLA FRANCESCO","COGLITORE NUNZIATO","D'ANGELO NICOLETTA","DI CIUCCIO ROSARIA","FEMINO' ANTONIA","FERLISI CALOGERO","FINOCCHIARO MASSIMO","GIANNETTO SERENA","GRASSO MATTEO","GRILLO CARLA","INTERDONATO MARIAGRAZIA","MAIORANA CATERINA","MANGANO SALVATORE","MILAZZO MARGHERITA","MINUTOLI MASSIMILIANO","MONDELLO SALVATORE","MORTELLITI RAIMONDO","PAPA SALVATORE","PERGOLIZZI SEBASTIANO","RINALDO RAFFAELE","SCHEPIS GIUSEPPE","TRISCHITTA GIUSEPPE"]},
+  {id:4, n:"FEDERICO PER MESSINA",     e:"⭐",c:"#f97316",bg:"rgba(249,115,22,.15)",bd:"rgba(249,115,22,.3)",
+   cands:["ALIBERTI ANTONELLO","ASCIUTTO FRANCESCO","ARCIDIACONO SELENE","ANTONUCCIO IRENE","BURRASCANO ANGELO","CALABRO' VINCENZO","CANNAVO' GIUSEPPE","CANTELLO MIRKO","CERVINO GABRIELE","CIULLA FABIO","CRIFO' GIOVANNA","DE FRANCESCO ANTONINO","DONATO GIUSY","FALZEA GREGORIO","GUADAGNA FRANCESCA","LA CAMERA PATRIZIA","LA TONA PIETRO","LANZA ANNA","LATELLA MASSIMO","LEONE BIAGIO","NICOLETTI MARINA","PICCIOLO GAETANO","PIRONE CETTY","PROSCIA MARIA SAVINA","RISO LUCREZIA","RIZZO MASSIMO","ROMANO FRANCESCO","SAGLIMBENI PAOLO","SAIJA BISAZZA STEFANO","SCIBILIA MARIA","STERRANTINO CHIARA","TAMA' SEBASTIANO"]},
+  {id:5, n:"AMO MESSINA",              e:"❤️",c:"#ec4899",bg:"rgba(236,72,153,.15)",bd:"rgba(236,72,153,.3)",
+   cands:["ALOISI MARIA","BONARRIGO AGATINO","BOSURGI SILVIA","BRUNO DANIELA","CARBONE GIOVANNI","CHIARELLA GIUSEPPE","CIRAOLO VINCENZO","CORICA ANDREA","CORONA VINCENZO","DE STEFANO GIUSEPPE","DUCA VALENTINA","FALCONE ANTONELLA","GUGLIOTTA PIETRO","IRRERA CRISTIANA","MANGANO PAOLO","MERLINO ROBERTA","MUSIANO MAURIZIO","NATALE GIUSEPPE","NERI NINO","OTERI CONCETTA","PORCARI BRUNO","PUGLISI ALFIO","ROMEO ETTORE","RUSSO PIERA","SAGLIMBENI SALVATORE","SCIUTO LETTERIA","SPADARO RAFFAELLA","SPANO' NICOLA","STAITI GIORGIO","SUMMA NATALINO","TRIMARCHI LETTERIO","VITA MASSIMILIANO"]},
+  {id:6, n:"MESSINA PROTAGONISTA",     e:"🏆",c:"#a855f7",bg:"rgba(168,85,247,.15)",bd:"rgba(168,85,247,.3)",
+   cands:["ALIBRANDI PAOLO","ALONCI ARTURO","BARBERA GIACINTO","BONANNO GIOVANNI","BONFIGLIO ANTONINO","CASABLANCA GIULIANA","CATANZARO IVAN","CORDARO SALVINA","CORRENTI MARIA CRISTINA","COSENZA SALVATORE","DAVI' SALVATORE","GEMELLI MAURIZIO","GERVASI MARIA FERNANDA","GIORGIO FRANCESCO","LA CAVA ALESSANDRO","LAIMO FRANCO MARIA","LOMBARDO RAFFAELLA","MACRI' ANTONINO","MANCUSO MANUELA","MARTELLO FRANCESCA","METTUNO LUIGI","NACCARI SERGIO","OTERI CATERINA","PANARELLO ALESSIO","PARATORE SIMONA","PATTI GIADA","QUATTROCCHI GABRIELE","SCILIBERTO FRANCESCA","SCOPELLITI GIOVANNI","SINDONI DONATELLA","VADALA' MARIA","VELINI VINCENZO"]},
+  {id:7, n:"CATENO PER I GIOVANI",     e:"⚡",c:"#facc15",bg:"rgba(250,204,21,.15)",bd:"rgba(250,204,21,.3)",
+   cands:["ALLERUZZO SEBASTIANO","ALLIA IVAN","AMENTA VIVIANA","BASILE FEDERICO","BONGIORNO GIUSEPPE","BRIGUGLIO BEATRICE","CACCIOLA ANDREA","CANNAO' ANTONINO","CARILLI SERGIO","CATALANO GIOVANNA","CUPPARI ANTONINO","DE BENEDETTO MICHELE","FENGA LORENZO","FUMIA LUCIANO","GIULINTANO LUIGI","LA CROCE ANNA","LA SPADA GIUSEPPE","MARANO DAVIDE","MESSINA GABRIELE","MONTEROSSO FEDERICA","MUNAO' LUCA","MUSICO' CHIARA","PATTI ROSY","SANTAMARIA DEBORA","SANTAPAOLA SALVO","SORACI ANGELO","SPANO' MARIA","TREVI ANTONIO","VILLARI PATRIZIA","VILLARI SUSANNA","VOCCIO LUIGI","ZACCONE GIUSEPPE"]},
+  {id:8, n:"ORGOGLIO MESSINESE",       e:"🦁",c:"#ef4444",bg:"rgba(239,68,68,.15)",bd:"rgba(239,68,68,.3)",
+   cands:["ALTIERI GIUSEPPE","BOMBACI GRAZIELLA","BONFIGLIO RENATO","CAMBRIA NATALE","CATRIMI LUCIA","CONTI TAGUALI CRISTIAN","COSTA FRANCESCO","CRISTESCU MONICA","D'ANGELO ROSITA","DE FRANCESCO MANUEL","FANIZZI DOMENICO","FEMINO' ANTONINO","FIUMANO' IVANA","GERMOLE' DOMENICO","INSOLIA GAIA","LAGANA' DAVIDE","LANIA GIOVANNA","LO GIUDICE GREGORIO","LO PRESTI CONCETTA","LONGOBUCCO EMILIO","MAGNISI STEFANO","MAMMOLITI FRANCESCO","MISSIMI GIUSEPPE","MORABITO MAURIZIO","OCCHIPINTI GIOVANNI","PALERMO MASSIMO","PALMERI RAQUELA","ROBERT LUCA","SCILIO MARIA FRANCESCA","TRIPODI CRISTIANO","ZANGLA ORAZIO","ZUCCARELLO FERNANDA"]},
+  {id:9, n:"IL FUTURO È ADESSO",       e:"🚀",c:"#06b6d4",bg:"rgba(6,182,212,.15)",bd:"rgba(6,182,212,.3)",
+   cands:["AMODEO ALESSANDRA","ANNETTI GIOVANNI","ARENA MARISA","BONASERA CONCETTA","BURRASCANO SAVERIO","CALZETTA SALVATORE","CINTURRINO TIZIANA","COSTA FRANCESCO","COSTANTINO ANTONIETTA","CURRO' DOMENICO","D'ARRIGO TOMMASO","DAVID GIULIA","FABIANO MARIAROSARIA","FAMA' FABIO","FOTI ANGELO","FRASSICA GIOVANNI","LAGANA' CONSOLATA","LO PRESTI ANTONINO","MARINO SANTINO","MASSO RICCARDO","MINISSALE CARMELO","OTERI SIMONA","PAGANO CONSUELA","PRESTIPINO CARMELINA","RADESI EMANUELA","SIGILLO ARIANNA","SPADARO ERMELINDA","STAGNITTA PLACIDO","STELLA GIUSEPPE","STRACQUADAINI CARMELA"]},
+  {id:10,n:"LA POLITICA DEL FARE",     e:"💼",c:"#84cc16",bg:"rgba(132,204,22,.15)",bd:"rgba(132,204,22,.3)",
+   cands:["BONAFEDE SEBASTIANO","BRUNI DANIELE","CASCIO MARIA","COGLITORE GIUSEPPE","COPPOLINO LORENZO","COSTA PATRIZIA","CUTISPOTO VANESSA","D'ARRIGO ANNA","DE FRANCESCO ALESSIA","FALCONE ANDREA","FERRARA GIUSEPPE","FRISENDA FILIPPO","GATTO FORTUNATA","GRASSI MARCO","GUGLIELMINO GIOVANNA","MAZZEO ALESSANDRO","MICALIZZI CARMELO","MORISCIANO ANTONELLO","PALUMBO SABRINA","PARATORE LIDIA","PICCIOTTO ROBERTO","PULEIO ORAZIO","RIGANO ANTONELLA","SCHIRO' ROBERTO","TERRANOVA MARCO","TRIBOTO ADRIANO","TRUSCELLO ALESSANDRO","VALENTINO CLAUDIO","ZANGHI' MASSIMO"]},
+  {id:11,n:"ZANCLE",                   e:"⚓",c:"#14b8a6",bg:"rgba(20,184,166,.15)",bd:"rgba(20,184,166,.3)",
+   cands:["AGRILLO ANTONINO","BASILE DAMIANO","BERTUCCIO CATERINA","CICCARELLO ANTONINA","CRISARI COSTANTINO","CRO MARINA","DI BELLA NADIA","FEDERICO ADELE","FINOCCHIARO GAETANO","FRENI TINDARA","GASPARRO ARTURO","GIACOBBE ANTONIO","GIACOBELLO ANTONIO","GRASSO GIORGIO","LA SPADA SANTINA","LANCIA ANTONIO","LO PRESTI CONCETTA","MAZZEO SILVIA","MENTO ANTONIO","MESSINA ADRIANA","MILIA VINCENZO","MUSCOLINO PIETRO","PAOLILLA ROSAMARIA","PICCOLO ANTONIO","PINO ALESSIO","RODILOSSO SIMONE","SACCA' ALESSIA","SANTORO ANGELA","SANTORO GIOVANNA","SAVOCA DANIELA"]},
+  {id:12,n:"SVILUPPO SOSTENIBILE",     e:"🌿",c:"#22c55e",bg:"rgba(34,197,94,.15)",bd:"rgba(34,197,94,.3)",
+   cands:["BELMONTE MANUEL","CAFFO GIUSEPPE","CASTANO GRAZIANA","CORSO STEFANIA","CUTICONE RICCARDO","D'ANGELO ROBERTA","DAZI SANTI","DE PASQUALE PAOLO","DI BERNARDO GIOVANNI","DI PIETRO LETTERIO","FERRARA PATRIZIA","FUNDARO' MARIA","GANGEMI ANTONINA","GIORDANO MICHELE","GRECO ANDREA","INDELICATO SALVATORE","MAISANO ANTONINO","NUNNARI FILIPPO","OLIVERI GIUSEPPE","OREFICI FRANCESCO","PERRONE PIETRO","PIPITO' SANTO","PRESTOPINO ROSSELLA","PUGLISI PAOLA","RAFFA MARCO","RECUPERO MARIA PIA","SANTORO ALESSIO","SMEDILE MARIA","TUCCIO STELLARIO","VOLLARO MARIO","ZIZZO FRANCESCO","ZODDA STEFANIA"]},
+  {id:13,n:"LAVORO E SOLIDARIETÀ",     e:"✊",c:"#f59e0b",bg:"rgba(245,158,11,.15)",bd:"rgba(245,158,11,.3)",
+   cands:["BARBERA CHIARA","BUSA' FRANCESCO","CAPPELLO ANTONINO","CARAMELI GIOVANNI","CASALE SARA","COCCOLI ROSARIA","CROCE' CONCETTA","CURRO' DAVIDE","FERRANTE PIETRO","GANGEMI GIUSEPPE","GRECH CARMELO","LA MANNA MARTA","LOMBARDO ALESSANDRA","MAUGERI LILLO","MAZZEO DOMENICO","MERLINO GABRIELE","MONDO MARIA","NACCARI LUCIA","ORLANDO TANIA","PALADINO GIUSEPPE","PASSARI MARIA","PUGLISI FRANCESCA","RAFFA MARIA","RUGGERI ANTONINO","SALANITRO ANGELO","SPANO' ANTONELLA","TERRANOVA TIZIANA","TODARO MARIA","VALASTRO GIUSEPPA","VELARDI MARIA","VENTURA IRENE","ZAMICELO ANDREA"]},
+  {id:14,n:"COSTA BLU",                e:"🌊",c:"#38bdf8",bg:"rgba(56,189,248,.15)",bd:"rgba(56,189,248,.3)",
+   cands:["AHMETAJ NATASHA","ALIQUO' ROSALIA","ARNAO DOMENICA","BARBAGALLO ANDREA","BONANNO CHRISTIAN","CENTORRINO NOEMI","CONTE STEFANO","CONTICELLO GAETANO","COSTANTINO CHIARA","FALCONE REBECCA","FINOCCHIARO LETTERIA","GIORGIANNI ROSARIA","GITTO ELIO","GUGLIANDOLO GIUSEPPE","LA ROSA FORTUNATA","MADDALENA FERDINANDO","MAGAUDDA GIANLUCA","MAGGIO GIUSEPPE","MANGANO GIACOMA","MASTRONARDO TOMMASO","POLLINO BARBARA","PROTO SALVATORE","RUGGERI CHIARA","SCARAVAGGI SABINA","SPERANZA GIUSEPPA","STAITI DOMENICO","TURIANO GIUSEPPE","VITA CORRADO"]},
+  {id:15,n:"LIBERI E FORTI",           e:"🦅",c:"#818cf8",bg:"rgba(129,140,248,.15)",bd:"rgba(129,140,248,.3)",
+   cands:["BRANCATO ANTONIO","CACCIOLA FABRIZIO","CAMPAGNA GIUSEPPE","CARROLO ELISABETTA","CARUSO GIOVANBATTISTA","CELANO SALVATORE","CORRAO HELGA","CRISPO LORENZO","D'AMICO CARMEN","DE LEO GIOVANNI","DE PASQUALE MASSIMO","DONATO GIOVANNI","FAMA' MARIA RITA","FRAGALE EMILIO","FRANZA ALESSANDRA","FRIULI BARBARA","GRASSI ADRIANO","GRASSO GIOVANNI","GRECO LUIGI","ISAJA ELISABETTA","LA MALFA MAURIZIO","LA MONICA VINCENZO","LAGANA' DOMENICO","LICANDRO GIUSI","LINCOLN CINZIA","MUNAFO' CLAUDIA","NATOLI ALFREDO","PATRICIELLO GIUSEPPE","SANGRIGOLI ELISA","SCOGLIO ANTONELLA","SIDOTI ANTONINA","TINAGLIA ALESSANDRO"]},
+  {id:16,n:"PD",e:"",c:"#d9463e",bg:"rgba(217,70,62,.15)",bd:"rgba(217,70,62,.3)",cands:[]},
+  {id:17,n:"M5S/Controcorrente",e:"",c:"#f5c542",bg:"rgba(245,197,66,.15)",bd:"rgba(245,197,66,.3)",cands:[]},
+  {id:18,n:"Scurria Sindaco",e:"",c:"#f97316",bg:"rgba(249,115,22,.15)",bd:"rgba(249,115,22,.3)",cands:[]},
+  {id:19,n:"Forza Italia",e:"",c:"#2563eb",bg:"rgba(37,99,235,.15)",bd:"rgba(37,99,235,.3)",cands:[]},
+  {id:20,n:"Lega",e:"",c:"#16a34a",bg:"rgba(22,163,74,.15)",bd:"rgba(22,163,74,.3)",cands:[]},
+  {id:21,n:"Mpa-Grande Sicilia",e:"",c:"#0ea5e9",bg:"rgba(14,165,233,.15)",bd:"rgba(14,165,233,.3)",cands:[]},
+  {id:22,n:"Fratelli d'Italia",e:"",c:"#1d4ed8",bg:"rgba(29,78,216,.15)",bd:"rgba(29,78,216,.3)",cands:[]},
+  {id:23,n:"Noi Moderati",e:"",c:"#38bdf8",bg:"rgba(56,189,248,.15)",bd:"rgba(56,189,248,.3)",cands:[]},
+  {id:24,n:"Dc-Pri-Animalisti",e:"",c:"#22c55e",bg:"rgba(34,197,94,.15)",bd:"rgba(34,197,94,.3)",cands:[]},
+  {id:25,n:"Lillo Valvieri Sindaco",e:"",c:"#f59e0b",bg:"rgba(245,158,11,.15)",bd:"rgba(245,158,11,.3)",cands:[]},
+  {id:26,n:"Rinascita Messina - Sciacca",e:"",c:"#22c55e",bg:"rgba(34,197,94,.15)",bd:"rgba(34,197,94,.3)",cands:[]},
+];
+
+// ═══════════════════════════════════════════════════════════
+//  LISTE DI QUARTIERE
+// ═══════════════════════════════════════════════════════════
+const QDATA={
+  "PRIMA":{"liste":[
+    {"n":"MESSINA PRESIDENTE","c":["BARNA' AGATA","COSTANTINO PIETRO","D'URSO FRANCESCO","GULLIFA ANGELICA","LA FAUCI ANTONINO","MESSINA VINCENZO","OLIVERI PIETRO","RIZZO VERDIANA","TRINGALI ANTONINO"]},
+    {"n":"SUD CHIAMA NORD","c":["AMATO TOMMASO","ARMALEO MARIA","CURRO' SALVATORE","GERACI FABIO","MAGAZZU' FRANCESCO","MORETTO PLACIDO","PUGLISI ALLEGRA LUCIA","RACITI LUCIA","RUSSO GIACOMO","ZIZZO FRANCESCO"]},
+    {"n":"AMO MESSINA","c":["BONFIGLIO CYNTHIA","CONTINO SIMONE","GULLETTA SANTINA","MINUTOLI PAOLO","NACCARI MATTIA","OCCHINO ANTONINO","PANDOLFINO LIANA","PARISI MIRKO","RAPISARDA EMANUELE"]},
+    {"n":"LIBERI E FORTI","c":["AGATI GRAZIA","BROCCIO PIERFRANCESCO","DE SALVO ALESSANDRO","GILIOTTA NATALE","LA ROSA ANNAMARIA","OCCHINO GIUSEPPE","PELLEGRINO GIOVANNI","ROMANO CATERINA","STAMATE ALEXANDRU"]},
+    {"n":"DE LUCA SINDACO DI SICILIA","c":["ALLEGRA FRANCESCA","BROCCIO NICOLO'","CANNATA ALESSIO","DAINOTTA CARLO","MERLINO ANDREA","MINUTOLI CONCETTA","MORABITO EMANUELE","OTTANA' LEANDRO","SCOPELLITI FRANCESCA"]},
+    {"n":"BASILE SINDACO DI MESSINA","c":["ARROTTA AUGUSTO","BARBERA ROSY","CAMBRIA ANGELO","L'AVALLI EMANUELE","MANGANARO ALFREDO","MARABELLO SALVATORE","NAPOLITANO GIUSILIA","SILIPIGNI GIOVANNI","TRIMARCHI VALENTINA"]},
+    {"n":"LAVORO E SOLIDARIETA'","c":["ASTUTO ANGELO","ASTUTO GIUSEPPA","CARDULLO MICHAEL","FIUMANO' IVANA","LA MANNA MARTA","PINO CARMELO RAMON","SACCA' LUIGI","SCOTTO NANCY","VENUTO DOMENICA"]}
+  ]},
+  "SECONDA":{"liste":[
+    {"n":"RAFFA PRESIDENTE","c":["BERTOLONI ORAZIO","CALABRO' FRANCESCO","DE DOMENICO ASSUNTA","FAMOSO MARIANNA","GEMELLI NICOLA","MANGANO AGOSTINO","MINISSALE ADRIANA","PILOTA NORMA","SIDOTI ADRIANO"]},
+    {"n":"SUD CHIAMA NORD (A)","c":["ABATE ALESSIA","BONANZINGA CRISTOFARO","FLORIO ANTONINO","LISITANO SILVESTRO","MALTA ANGELO","MINUTOLI MASSIMILIANO","PELLEGRINO NATALE","SCARAMUZZINO ANTONINA","SETTIMO MARIA"]},
+    {"n":"SUD CHIAMA NORD (B)","c":["BASILE PAOLA FABIANA","CAPANO MARILINA","CAPRI' ANTONINO","DE SALVO ALESSANDRO","FUMIA ROBERTA","MENTO ANTONINO","RAPISARDA EMANUELE","SCIMONE GIUSEPPE","VALASTRO GIUSEPPE"]},
+    {"n":"MESSINA PROTAGONISTA","c":["COCUZZA LUANA","COSENTINO DIEGO","FALLICA SANTA","MIRENDA FRANCESCO","RACO LUCA","SAIJA GIOVANNI","SAPUPPO DANIELE","SPANO' IVANA","ZIRILLI DOMENICO"]},
+    {"n":"DE LUCA SINDACO DI SICILIA","c":["ARENA MARISA","BOMBACI MARIA","BRUSCHETTA GAETANO","DE LEO VITTORIO","MILORO ALFREDO","PIETRAFITTA DANILO","SANTORO ROSARIO","SCIUTO ALEX MARCO","STELLA SHARON PIA"]},
+    {"n":"BASILE SINDACO DI MESSINA","c":["ARENA ALESSANDRO","BONSIGNORE SANTA","CELONA DIEGO","D'ARRIGO PIETRO","LO CASCIO LETTERIO","PANDOLFINI ANGELA","PILEGGI CARMELA","ROBERTI ROSARIO","STRACUZZI ANTONINO"]},
+    {"n":"IL FUTURO E' ADESSO","c":["MANGIO' SAMUELE","PACINI VITTORIO","POLIMENI GRAZIA","RESTUCCIA ALESSIO","LA ROSA ANDREA","VISALLI FRANCESCA","CORSO PATRIZIA","LA SPADA STEFANO","MORABITO EMANUELE"]},
+    {"n":"LAVORO E SOLIDARIETA'","c":["ALOISI DANIELA","BALUCE GIOVANNI","NACCARI LUCIA","PALADINO GIUSEPPE","PULLANO ANTONIO","SANTORO GIOVANNA","SCHIAVONE LUIGI","SPADARO MARIANGELA","VERNUCCI AGATA"]}
+  ]},
+  "TERZA":{"liste":[
+    {"n":"CUCE' PRESIDENTE","c":["COMANDE' GIORGIO","CRUPI DANIELE","CUCE' EMILIO","CUCINOTTA FRANCESCO","GRIFO' CHIARA","IMBESI GIOVANNI","PINO NUNZIA","SCOTTO VANESSA","SOFFLI ANDREA"]},
+    {"n":"FEDERICO PER MESSINA","c":["BURRASCANO RAIMONDO","CASALE MARTINA","CASELLA FABIO","PANNUCCIO PAOLA","SCOLARO ALESSANDRO","SALVIA ANTONINO","SMIRAGLIA ANDREA","STURNIOLO GIOVANNA","TRIMBOLI SANTI GABRIELE"]},
+    {"n":"SUD CHIAMA NORD","c":["ARENA MARIAGRAZIA","COGLITORE GIUSEPPE","FRIA ANDREA","GRILLO CRISTIAN","LO SURDO GIUSEPPE","PERI NICOLETTA","PINO SALVATORE","TRICOMI MARIANGELA","TUZZA ROGER"]},
+    {"n":"AMO MESSINA","c":["CAVARRA ALICE","CUGLIANDRO TOMMASO","CURRO' PLACIDO","DI STEFANO BIAGINA","GAWKOWSKI WALDEMAR","GRASSO STEFANIA","LA CAVA MAURIZIO","NOCCIOLI DANILO","SCUDERI ANGELA"]},
+    {"n":"MESSINA PROTAGONISTA","c":["ALLIA IVAN","BOTTARI MEMO","CHILLE' LUIGI","COSTANTINO CARMELO","D'ANGELO ROSA","MAGISTRO VANESSA","PIETRAFITTA GAETANO","SANDI ROSARIO","SOTTILE MARIA"]},
+    {"n":"LIBERI E FORTI","c":["ABBATE ANGELO","CACCIOLA ANGELA","CARRO FILIPPO","DI PIETRO MIRIAM","MAIMONE MANUELA","OTERI FEDERICO","RANDO EMANUELE","SERGI MICHELE","TORRE GIANMARCO"]},
+    {"n":"DE LUCA SINDACO DI SICILIA","c":["BARBERA GIUSEPPE","BONANNO MARIA","BONANSINGA PLACIDO","COSTANZO SILVESTRO","GIANNETTO ORAZIO","IANNELLO GIUSEPPE","RIGGIO MARIAGRAZIA","SANTORO ANTONINO","TESTA STELLA"]},
+    {"n":"BASILE SINDACO DI MESSINA","c":["BONASERA VALENTINA","DE SALVO DANIELA","FABIANO CLARA","FLORIO GIOVANNI","LA ROSA VINCENZO","MERCADANTE DARIO","SIGNORINO NUNZIO","TERRANOVA MARCO","TRAINA FABIO"]},
+    {"n":"CATENO PER I GIOVANI","c":["BAVASTRELLI GIOVANNI","DI LORENZO DOMENICO","GUGLIANDOLO ANDREA","LAZZARA MARIA","MAGLIO GIUSEPPINA","MARSELLA ALEX","RISITANO FRANCESCA","SCHEPIS ANTONIO","TRINO GIULIA"]},
+    {"n":"IL FUTURO E' ADESSO","c":["BARCA ANTONINO","CAVALLARO TIZIANA","DAVI' MARIATERESA","DONATO SANTO","LATELLA DOMENICO","LAGANA' JESSICA","LAGANA' PLACIDO","MANUGUERRA ANTONIO","SANTAMARIA GIOVANNI"]},
+    {"n":"LAVORO E SOLIDARIETA'","c":["ABATE ROSARIA","ASTUTO MIRIAM","BARBERA LETTERIO","BORGOSANO SALVATORE","GAMBACORTA ALESSIO","OTERI AURORA","SAIJA ANGELA","SALANITRO ANGELO","VELARDI MARIA"]}
+  ]},
+  "QUARTA":{"liste":[
+    {"n":"COLETTA PRESIDENTE","c":["CALOGERO SARAH","CARDULLO LORENZO","COLETTA RENATO","CRUPI ANNUNZIATA","CUCINOTTA ALESSIO","NOCERA MARIA","NUNNARI ANTONINO","SCIANO' SERENA","TAVILLA CONCETTA"]},
+    {"n":"FEDERICO PER MESSINA","c":["ARMELI ANGELA","ASSENZIO MARIA","BOSCO ROSANNA","CAVALLARO ASSUNTA","MAZZULLO ANGELO","MILANO BIAGIO","PULEO GIOVANNI","SCUDERI GIUSEPPE","TRIMBOLI GABRIELE"]},
+    {"n":"SUD CHIAMA NORD","c":["BUSCEMA MAURIZIO","CADILI FILIPPO","CALABRO' GRAZIA","CALIRI DANIELE","FRANZA EDOARDO","IANNELLO ANTONINO","LIDDO SERAFINA","MANGANARO SANTA","SPOTO SANTA"]},
+    {"n":"AMO MESSINA","c":["BONINA VINCENZA","DAVI' MARIA CLAUDIA","FALLITI ROBERTA","FICARA ALESSANDRO","GENTILE LETTERIA","OLIVA SEBASTIANO","OTERI DAVIDE","SILIPIGNI VALENTINA","VENTRIGLIA ROSARIO"]},
+    {"n":"MESSINA PROTAGONISTA","c":["BUONASERA FRANCESCO","CELI FRANCESCO","DI DIO TAMARA","FABIO STEFANO","FAVALORO BIANCA","GALLETTA MAURA","LISCIOTTO FRANCESCO","MARINO SALVATORE","PARISI SIMONE"]},
+    {"n":"LIBERI E FORTI","c":["ARASI SIMONA","CAPIZZOTO GABRIELE","GUANTA MAURIZIO","GUARNERA MARIA","LAURO NICOLA","RAVIDA' ORAZIO","SCANDURRA MARCO","STRACQUADAINI ANNA","TODARO CARMELO"]},
+    {"n":"DE LUCA SINDACO DI SICILIA","c":["BRONCHI SIMONA","CALOGERO ROSARIO","CAVO' NAZZARENA","LIZIO GABRIELE","MANNELLI PIERLUCA","MUSICO' CHIARA","RAPISARDA GIORGIO","RESTUCCIA VINCENZA","TINTURA ROSARIO"]},
+    {"n":"BASILE SINDACO DI MESSINA","c":["BICCHIERI GIOVANNI","CAVALLARO DANIELA","GONDA CATHERINE","RAFFA FEDERICA","RIZZO JESSICA","TODARO DAVIDE","TRIFIRO' GIANMARIA","VALENTI GIUSEPPE","ZAPPAVIGNA FRANCESCA"]},
+    {"n":"IL FUTURO E' ADESSO","c":["BOTTARI CARLO","CAVARRA ALICE","CONTI TAGUALI CRISTIAN","DISCOLPA LUCIANA","DELLA TORRE MARIA","DI PIETRO MIRIAM","MINISSALE PALMA","MOLONIA ANTONINO","PALMIERI FABIO"]},
+    {"n":"CATENO PER I GIOVANI","c":["FALLANCA AURORA","FAMA' DENEB","IRRERA RICCARDO","LA CORTE GABRIELE","LA ROSA FABRIZIO","PICCIOLO TERESA","SICLARI ERIKA","TARTARO SHARON","ZONA LUDOVICA"]},
+    {"n":"LAVORO E SOLIDARIETA'","c":["BARBERA CHIARA","CANNAVO' MARTINA","COSIO AMBRA","FAHMI TOURIA","LA SPADA GIANLUCA","LIOTTA MARGHERITA","MATERIA VITTORIA","MERLINO GABRIELE","MONDO MARIA"]},
+    {"n":"ORGOGLIO MESSINESE","c":["CORSO PATRIZIA","DE FRANCESCO VALENTINA","EMMI CONCETTA","FINOCCHIARO GIORGIO","GIAMBOI GIUSEPPE","RANDO CHIARA","REALE GIOVANNA","VESTO MICHELE","VICARI GIUSEPPE"]},
+    {"n":"LA POLITICA DEL FARE","c":["BONANNO MARIA","INTERDONATO FLAVIA","DI FAZIO MARIO","DIOFEBI NUNZIATA","GERBINO ANGELA","GRINGERI ALESSIO","LAGANA' JESSICA","LAGANA' PLACIDO","PALUMBO SABRINA"]}
+  ]},
+  "QUINTA":{"liste":[
+    {"n":"BELFIORE PRESIDENTE","c":["BELFIORE BEATRICE","BONASERA DAVIDE","CAMA FRANCESCO","CANNAVO RICCARDO","CATANESE PATRIZIA","FABIO MARTINA","FINOCCHIO GIUSEPPE","PALADINA FRANCESCO","SOTTILE GIULIA"]},
+    {"n":"FEDERICO PER MESSINA","c":["BUSCEMI ANTONIO","CAPIZZOTO GABRIELE","FALLITI ROBERTA","GAMBINO ANGELA","LA CAMERA PATRIZIA","MORABITO LUIGI","PANDOLFINO LIANA","GISMONDO STEFANIA","TAORMINA MICHELE"]},
+    {"n":"SUD CHIAMA NORD","c":["BALDI LUCA","BELVISO SIMONA","D'ANGELO ORNELLA","DI STEFANO MARIA GIOVANNA","GARRAFFO MARIATINDARA","GRECO MELANIA","PUGLISI GIUSEPPE","PULEO SALVATORE","ZAFFINO GIUSI"]},
+    {"n":"AMO MESSINA","c":["ARRIGO LORENZO","CASAGRANDE CHIARA","CICCOLO MARIO","FRAZZICA SIMONA","GUERRERA GIOVANNI","LAIMO EMANUELE","RUGGIERI DOMINIQUE","STAGNI EROS","TRUSCELLO ANTONIO"]},
+    {"n":"MESSINA PROTAGONISTA","c":["BUSCEMI ALESSIO","D'ANDREA GIUSEPPE","FAZIO SOFIA LORENZA","GRASSO MARIANTONIA","INFERRERA NUNZIO","LA SPADA ENRICO","MONDELLO ANNA","URZI' DOMINIQUE","VISALLI GARUFI GIOVANNI"]},
+    {"n":"DE LUCA SINDACO DI SICILIA","c":["GERACI CARMEN","GIAMBRA FLAVIA","GIUNTA DOMENICO","IMPALLOMENI RAFFAELE","LAGANA' GIUSEPPA","PACE BENEDETTA","PATTI FRANCESCO","ROMANO FABIO","SCHEPIS MARIA ANTONIETTA"]},
+    {"n":"BASILE SINDACO","c":["CONCIGLIA PIETRO","COSTA GRAZIELLA","DE ANGELIS MANUELA","FAMA LETTERIO","IMPALA' STELLARIO","IMPOCO LORENZO","PASSARI LEA","PULEO LETTERIO","SANTAMARIA ROSSELLA"]},
+    {"n":"LAVORO E SOLIDARIETA'","c":["DI NAPOLI MARIA PATRIZIA","GIACOBBE ANGELO","MARLETTA SMERALDA","LOMBARDO ALESSANDRA","PASSARI MARIA","PUGLISI FRANCESCA","RAFFA MARIA","SOUSSI KAID MARANO JOSEF","TRAVAGLIO LORETTA"]},
+    {"n":"ORGOGLIO MESSINESE","c":["AMBRIANO ELENA","CANNAVO BIANCA MARIA","CAPPELLO SIMONE","CASALE JOSE' FELIPE","FLORIO ALESSANDRA","GALTIERI DANIELE","GIORGIANNI ROSARIA","MILANO BIAGIO","SCIPILLITI GIOVANNI"]},
+    {"n":"CATENO PER I GIOVANI","c":["BONASERA PIETRO","CURRO' LELIO","D'AMICO JESSICA","GIORGIANNI DANIELA","MAGDALENA ALESSIA","MICALI UMBERTO","PASTURA PINO BERNARDETTA","RAMANAYAKE SRYIANI","TRIFIRO' SABRINA"]}
+  ]},
+  "SESTA":{"liste":[
+    {"n":"CARDILE PRESIDENTE","c":["ABBRATOZZATO ANTONINO","BICCHIERI GIOVANNI","BROCCIO ALESSANDRA","CARDILE SACHA","MANCUSO FRANCESCA","MANGRAVITI DANIELA","MESSINA ANNAMARIA","PISANI FELICE","SCARFI GUENDALINA"]},
+    {"n":"FEDERICO PER MESSINA","c":["BAGNATO ANTONINO","BARONELLO ANTONIO","CAMA GIOVANNI","LANZA MARIA","MERLINO MIRIANA","PIRROTTA VALENTINA","PUZZOLO SERGIO","SILVESTRI MARIA CATENA","TRUSCELLO ALESSANDRO"]},
+    {"n":"SUD CHIAMA NORD","c":["ANNETTI MICHELA","BONSIGNORE VALERIA","COSTANZO MASSIMO","D'ANDREA FRANCESCA","FIORENTINO CARMELINA","GILIBERTO GIUSEPPE","GISMONDO SANNY","MIGLIACCIO GIUSEPPE","PIZZOLO MARIA"]},
+    {"n":"DE LUCA SINDACO DI SICILIA","c":["CAPRI' MARTA","CELONA CHRISTIAN","FIUMANO' ANTONINO","GALIZIA MARIANGELA","LUCA' GIOVANNI","PANNUCCIO ALESSIO","SOTTILE VERONICA","STAITI MARCO","TRINCHERA DOMENICA"]},
+    {"n":"BASILE SINDACO DI MESSINA","c":["BERTUCCIO CATERINA","BIANCUZZO ANTONINO","CIRILLO MARIA","CUTROPIA CARMELO","FIUMANO' VINCENZA","LA ROSA GIOVANNI","OTERI PLACIDO","SPADARO ALESSIA","SZCZEBARA ANNA"]},
+    {"n":"LAVORO E SOLIDARIETA'","c":["CASALE SARA","FRENI TINDARA","MAUGERI LILLO","MAZZEO DOMENICO","POLVERINO GIACOMO","RUGGERI ANTONINO","SMERALDA MARLETTA","TERRANOVA TIZIANA","UTANO GIOVANNI"]},
+    {"n":"AMO MESSINA","c":["ANERI LETIZIA","SCIMONE DOMENICO","LA ROSA ANNAMARIA","AMANTE LUIGI","LONGOROSA GIUSEPPE","MANCUSO FRANCESCO","PANDOLFO MARIA LUCREZIA"]}
+  ]},
+  "SETTIMA":{"liste":[
+    {"n":"CAPRI' PRESIDENTE","c":["ARENA ANNUNZIATA","BIANCUZZO ANTONINO","CAPRI' ANTONINO","COSTA ROSARIA","COSTANZO MASSIMO","DEL MONTE SALVATORE","MERLINO CANDIDA MIRIANA","MUNDO CRISTINA","PERRONE FRANCESCO"]},
+    {"n":"SUD CHIAMA NORD","c":["ARRIGO GIOVANNA","CAMPANELLA TARCISO","CURCIO ANTONIO","MILAZZO MARIA","MINUTOLI LETTERIO","PARISI DANIELA","PREVITI STEFANIA","RAFFA GIUSEPPE","VARGIU SALVATORE"]},
+    {"n":"DE LUCA SINDACO DI SICILIA","c":["ALESSI SANTINO","SCIMONE SERGIO","DE FALCO RAMONA","GERBASI GIANNANTONIO","LA ROSA ANNA MARIA","LO PRESTI CARLA","PREVITI GIOVANNI","ROSSO ANTONINA","ACCOLLA BIAGIO"]},
+    {"n":"BASILE SINDACO DI MESSINA","c":["AMMENDOLIA VALENTINO","COSTA STEFANO","CRISAFULLI GIACOMINA","DE DOMENICO CONCETTA","MACRI' STEFANO","MINISSALE ANTONINO","PREVITI NUNZIATINA","ROBERT LUCA","TRINCHERA DOMENICA"]},
+    {"n":"LAVORO E SOLIDARIETA'","c":["CARBONARO CARMELA","COCCOLI ROSARIA","CURRO' DAVIDE","DANZI' DONATELLA","MORABITO GIUSEPPE","PANUCCIO CHRISTIAN","RUSSO ANDREA","SANTISI FRANCESCA","TODARO MARIA"]}
+  ]}
+};
+
+const SEZIONI=[
+  {n:1,m:"QUARTA",z:"Piazza Unione Europea",p:"Palazzo Zanca"},{n:2,m:"PRIMA",z:"Via Nazionale",p:"Sc. Giampilieri Marina"},{n:3,m:"PRIMA",z:"Via G.Manganaro",p:"Sc. Giampilieri Superiore"},{n:4,m:"PRIMA",z:"Via G.Manganaro",p:"Sc. Giampilieri Superiore"},{n:5,m:"PRIMA",z:"Via Comunale - Altolia",p:"Sc. Altolia"},{n:6,m:"PRIMA",z:"Via Comunale - Altolia",p:"Sc. Altolia"},{n:7,m:"PRIMA",z:"Via Nazionale Briga Marina",p:"Sc. Briga Marina"},{n:8,m:"PRIMA",z:"Via Nazionale Briga Marina",p:"Sc. Briga Marina"},{n:9,m:"PRIMA",z:"Via Comunale - Pezzolo",p:"Ex Sc. Pezzolo"},{n:10,m:"PRIMA",z:"Via Comunale - S. Margherita",p:"Sc. Santa Margherita"},{n:11,m:"PRIMA",z:"Via Comunale - S. Margherita",p:"Sc. Santa Margherita"},{n:12,m:"PRIMA",z:"Via Comunale - S. Margherita",p:"Sc. Santa Margherita"},{n:13,m:"PRIMA",z:"Via Comunale - S. Margherita",p:"Sc. Santa Margherita"},{n:14,m:"PRIMA",z:"Via Comunale - S. Stefano Medio",p:"Sc. S. Stefano Medio"},{n:15,m:"PRIMA",z:"Via Nuova - S. Stefano Briga",p:"Sc. S. Stefano Briga"},{n:16,m:"PRIMA",z:"Via Nuova - S. Stefano Briga",p:"Sc. S. Stefano Briga"},{n:17,m:"PRIMA",z:"Via Risorgimento, 1",p:"Sc. Galati Marina"},{n:18,m:"PRIMA",z:"Via Comunale - Galati S. Anna",p:"Sc. Galati Sant'Anna"},{n:19,m:"PRIMA",z:"Via Nazionale - Mili Moleti",p:"Sc. Mili Moleti"},{n:20,m:"PRIMA",z:"Via Nazionale - Mili Moleti",p:"Sc. Mili Moleti"},{n:21,m:"PRIMA",z:"Via Comunale - Mili S. Marco",p:"Sc. Mili S. Marco"},{n:22,m:"PRIMA",z:"Via Comunale - Mili S. Marco",p:"Sc. Mili S. Marco"},{n:23,m:"PRIMA",z:"Piazza Chiesa - Tipoldo",p:"Sc. Tipoldo"},{n:24,m:"PRIMA",z:"Bivio Larderia",p:"Sc. Tremestieri"},{n:25,m:"PRIMA",z:"Bivio Larderia",p:"Sc. Tremestieri"},{n:26,m:"PRIMA",z:"Larderia Inferiore",p:"Sc. Larderia Inferiore"},{n:27,m:"PRIMA",z:"Larderia Superiore",p:"Sc. Larderia Superiore"},{n:28,m:"SECONDA",z:"Via 17H - CEP",p:"Sc. Contesse CEP"},{n:29,m:"SECONDA",z:"Via 17H - CEP",p:"Sc. Contesse CEP"},{n:30,m:"SECONDA",z:"Via Comunale - Zafferia",p:"Sc. Zafferia"},{n:31,m:"SECONDA",z:"Via Comunale - Zafferia",p:"Sc. Zafferia"},{n:32,m:"SECONDA",z:"Via Comunale - Zafferia",p:"Sc. Zafferia"},{n:33,m:"SECONDA",z:"Rione UNRRA",p:"Dir. Salvo D'Acquisto"},{n:34,m:"SECONDA",z:"Rione UNRRA",p:"Dir. Salvo D'Acquisto"},{n:35,m:"SECONDA",z:"Rione UNRRA",p:"Dir. Salvo D'Acquisto"},{n:36,m:"SECONDA",z:"Rione UNRRA",p:"Dir. Salvo D'Acquisto"},{n:37,m:"SECONDA",z:"Rione UNRRA",p:"Dir. Salvo D'Acquisto"},{n:38,m:"SECONDA",z:"Via 17H - CEP",p:"Sc. Contesse CEP"},{n:39,m:"SECONDA",z:"Via 17H - CEP",p:"Sc. Contesse CEP"},{n:40,m:"SECONDA",z:"Via 17H - CEP",p:"Sc. Contesse CEP"},{n:41,m:"SECONDA",z:"Piazza Stella Maris",p:"Sc. G. Leopardi"},{n:42,m:"SECONDA",z:"Piazza Stella Maris",p:"Sc. G. Leopardi"},{n:43,m:"SECONDA",z:"Piazza Stella Maris",p:"Sc. G. Leopardi"},{n:44,m:"SECONDA",z:"Piazza Stella Maris",p:"Sc. G. Leopardi"},{n:45,m:"SECONDA",z:"Piazza Stella Maris",p:"Sc. G. Leopardi"},{n:46,m:"SECONDA",z:"Via Fornace - S. Filippo Inf.",p:"Sc. S. Filippo Inf."},{n:47,m:"SECONDA",z:"Via C. Cristina - S. Lucia",p:"Sc. Catalfamo"},{n:48,m:"SECONDA",z:"Via C. Cristina - S. Lucia",p:"Sc. Catalfamo"},{n:49,m:"SECONDA",z:"Via C. Cristina - S. Lucia",p:"Sc. Catalfamo"},{n:50,m:"SECONDA",z:"Via C. Cristina - S. Lucia",p:"Sc. Catalfamo"},{n:51,m:"SECONDA",z:"Via Taormina",p:"Sc. Don Orione"},{n:52,m:"SECONDA",z:"Via Taormina",p:"Sc. Don Orione"},{n:53,m:"SECONDA",z:"Via Taormina",p:"Sc. Don Orione"},{n:54,m:"SECONDA",z:"Via Taormina",p:"Sc. Don Orione"},{n:55,m:"TERZA",z:"Via D'Anfuso - Rione Aldisio",p:"Sc. Ferraù"},{n:56,m:"TERZA",z:"Via D'Anfuso - Rione Aldisio",p:"Sc. Ferraù"},{n:57,m:"TERZA",z:"Via D'Anfuso - Rione Aldisio",p:"Sc. Ferraù"},{n:58,m:"TERZA",z:"Via D'Anfuso - Rione Aldisio",p:"Sc. Ferraù"},{n:59,m:"TERZA",z:"Via D'Anfuso - Rione Aldisio",p:"Sc. Ferraù"},{n:60,m:"TERZA",z:"Via D'Anfuso - Rione Aldisio",p:"Sc. Ferraù"},{n:61,m:"TERZA",z:"Via D'Anfuso - Rione Aldisio",p:"Sc. Ferraù"},{n:62,m:"TERZA",z:"Via D'Anfuso - Rione Aldisio",p:"Sc. Ferraù"},{n:63,m:"TERZA",z:"Via D'Anfuso - Rione Aldisio",p:"Sc. Ferraù"},{n:64,m:"TERZA",z:"Via D'Anfuso - Rione Aldisio",p:"Sc. Ferraù"},{n:65,m:"TERZA",z:"Via Napoli is. 15",p:"Sc. Principe di Piemonte"},{n:66,m:"TERZA",z:"Via Napoli is. 15",p:"Sc. Principe di Piemonte"},{n:67,m:"TERZA",z:"Via Napoli is. 15",p:"Sc. Principe di Piemonte"},{n:68,m:"TERZA",z:"Via Napoli is. 15",p:"Sc. Principe di Piemonte"},{n:69,m:"TERZA",z:"Via Napoli is. 15",p:"Sc. Principe di Piemonte"},{n:70,m:"TERZA",z:"Via Napoli is. 15",p:"Sc. Principe di Piemonte"},{n:71,m:"TERZA",z:"Via Napoli is. 15",p:"Sc. Principe di Piemonte"},{n:72,m:"TERZA",z:"Via Napoli is. 15",p:"Sc. Principe di Piemonte"},{n:73,m:"TERZA",z:"Via Napoli is. 15",p:"Sc. Principe di Piemonte"},{n:74,m:"TERZA",z:"Via Napoli is. 15",p:"Sc. Principe di Piemonte"},{n:75,m:"TERZA",z:"Via Catania",p:"Sc. Pirandello"},{n:76,m:"TERZA",z:"Via Catania",p:"Sc. Pirandello"},{n:77,m:"TERZA",z:"Via Catania",p:"Sc. Pirandello"},{n:78,m:"TERZA",z:"Via Catania",p:"Sc. Pirandello"},{n:79,m:"TERZA",z:"Via Catania",p:"Sc. Pirandello"},{n:80,m:"TERZA",z:"Via Catania",p:"Sc. Pirandello"},{n:81,m:"TERZA",z:"Via Catania n. 103",p:"Sc. Enzo Drago"},{n:82,m:"TERZA",z:"Via Catania n. 103",p:"Sc. Enzo Drago"},{n:83,m:"TERZA",z:"Via Catania n. 103",p:"Sc. Enzo Drago"},{n:84,m:"TERZA",z:"Via Catania n. 103",p:"Sc. Enzo Drago"},{n:85,m:"TERZA",z:"Via Catania n. 103",p:"Sc. Enzo Drago"},{n:86,m:"TERZA",z:"Via Catania n. 103",p:"Sc. Enzo Drago"},{n:87,m:"TERZA",z:"Via Catania n. 103",p:"Sc. Enzo Drago"},{n:88,m:"TERZA",z:"Via Comunale - Camaro Inf.",p:"Sc. Gentiluomo"},{n:89,m:"TERZA",z:"Via Comunale - Camaro Inf.",p:"Sc. Gentiluomo"},{n:90,m:"TERZA",z:"Via Comunale - Camaro Inf.",p:"Sc. Gentiluomo"},{n:91,m:"TERZA",z:"Via Comunale - Camaro Inf.",p:"Sc. Gentiluomo"},{n:92,m:"TERZA",z:"Via Comunale - Camaro Inf.",p:"Sc. Gentiluomo"},{n:93,m:"TERZA",z:"Via Comunale - Camaro Inf.",p:"Sc. Gentiluomo"},{n:94,m:"TERZA",z:"Via Comunale - Camaro Inf.",p:"Sc. Gentiluomo"},{n:95,m:"TERZA",z:"Via Comunale - Camaro Inf.",p:"Sc. Gentiluomo"},{n:96,m:"TERZA",z:"Via Polveriera",p:"Sc. Bisconte"},{n:97,m:"TERZA",z:"Via Polveriera",p:"Sc. Bisconte"},{n:98,m:"TERZA",z:"Controviale Tangenziale",p:"Sc. Giorgio La Pira 3"},{n:99,m:"TERZA",z:"Controviale Tangenziale",p:"Sc. Giorgio La Pira 3"},{n:100,m:"TERZA",z:"Controviale Tangenziale",p:"Sc. Giorgio La Pira 3"},{n:101,m:"TERZA",z:"Controviale Tangenziale",p:"Sc. Giorgio La Pira 3"},{n:102,m:"TERZA",z:"Via Polveriera",p:"Sc. Bisconte"},{n:103,m:"QUARTA",z:"Via Centonze is. 65",p:"Sc. Tommaseo"},{n:104,m:"QUARTA",z:"Via Centonze is. 65",p:"Sc. Tommaseo"},{n:105,m:"QUARTA",z:"Via Centonze is. 65",p:"Sc. Tommaseo"},{n:106,m:"QUARTA",z:"Via Centonze is. 65",p:"Sc. Tommaseo"},{n:107,m:"QUARTA",z:"Via Centonze is. 65",p:"Sc. Tommaseo"},{n:108,m:"QUARTA",z:"Via Centonze is. 65",p:"Sc. Tommaseo"},{n:109,m:"QUARTA",z:"Via Gelone, 7",p:"Sc. Montepiselli"},{n:110,m:"QUARTA",z:"Via Gelone, 7",p:"Sc. Montepiselli"},{n:111,m:"QUARTA",z:"Via Natoli, n.81",p:"Ist. Mazzini-Gallo"},{n:112,m:"QUARTA",z:"Via Natoli, n.81",p:"Ist. Mazzini-Gallo"},{n:113,m:"QUARTA",z:"Via Natoli, n.81",p:"Ist. Mazzini-Gallo"},{n:114,m:"QUARTA",z:"Via Natoli, n.81",p:"Ist. Mazzini-Gallo"},{n:115,m:"QUARTA",z:"Via Natoli, n.81",p:"Ist. Mazzini-Gallo"},{n:116,m:"QUARTA",z:"Via Natoli, n.81",p:"Ist. Mazzini-Gallo"},{n:117,m:"QUARTA",z:"Via Natoli, n.81",p:"Ist. Mazzini-Gallo"},{n:118,m:"QUARTA",z:"Via Natoli, n.81",p:"Ist. Mazzini-Gallo"},{n:119,m:"QUARTA",z:"Via Pietro Castelli",p:"Sc. PASSAMONTE"},{n:120,m:"QUARTA",z:"Via Pietro Castelli",p:"Sc. PASSAMONTE"},{n:121,m:"QUARTA",z:"Via Pietro Castelli",p:"Sc. PASSAMONTE"},{n:122,m:"QUARTA",z:"Via Pietro Castelli",p:"Sc. PASSAMONTE"},{n:123,m:"QUARTA",z:"Via Pietro Castelli",p:"Sc. PASSAMONTE"},{n:124,m:"QUARTA",z:"Via Pietro Castelli",p:"Sc. PASSAMONTE"},{n:125,m:"QUARTA",z:"Via Oratorio S. Francesco",p:"Sc. Mazzini"},{n:126,m:"QUARTA",z:"Via Oratorio S. Francesco",p:"Sc. Mazzini"},{n:127,m:"QUARTA",z:"Via Oratorio S. Francesco",p:"Sc. Mazzini"},{n:128,m:"QUARTA",z:"Via Oratorio S. Francesco",p:"Sc. Mazzini"},{n:129,m:"QUARTA",z:"Via Oratorio S. Francesco",p:"Sc. Mazzini"},{n:130,m:"QUARTA",z:"Via Oratorio S. Francesco",p:"Sc. Mazzini"},{n:131,m:"QUARTA",z:"Via Oratorio S. Francesco",p:"Sc. Mazzini"},{n:132,m:"QUARTA",z:"Via Mons. D'Arrigo",p:"Sc. Pascoli"},{n:133,m:"QUARTA",z:"Via Mons. D'Arrigo",p:"Sc. Pascoli"},{n:134,m:"QUARTA",z:"Via Mons. D'Arrigo",p:"Sc. Pascoli"},{n:135,m:"QUARTA",z:"Via Mons. D'Arrigo",p:"Sc. Pascoli"},{n:136,m:"QUARTA",z:"Via Mons. D'Arrigo",p:"Sc. Pascoli"},{n:137,m:"QUARTA",z:"Via Mons. D'Arrigo",p:"Sc. Pascoli"},{n:138,m:"QUARTA",z:"Via Mons. D'Arrigo",p:"Sc. Pascoli"},{n:139,m:"QUARTA",z:"Via Mons. D'Arrigo",p:"Sc. Pascoli"},{n:140,m:"QUARTA",z:"Via Mons. D'Arrigo",p:"Sc. Pascoli"},{n:141,m:"QUARTA",z:"Rione Torre Vittoria",p:"Sc. CristoRE"},{n:142,m:"QUARTA",z:"Rione Torre Vittoria",p:"Sc. CristoRE"},{n:143,m:"QUARTA",z:"Rione Torre Vittoria",p:"Sc. CristoRE"},{n:144,m:"QUARTA",z:"Rione Torre Vittoria",p:"Sc. CristoRE"},{n:145,m:"QUARTA",z:"Rione Torre Vittoria",p:"Sc. CristoRE"},{n:146,m:"QUARTA",z:"Rione Torre Vittoria",p:"Sc. CristoRE"},{n:147,m:"QUARTA",z:"Via Gesù e Maria inf.",p:"Sc. Luigi Boer"},{n:148,m:"QUARTA",z:"Via Gesù e Maria inf.",p:"Sc. Luigi Boer"},{n:149,m:"QUARTA",z:"Via Gesù e Maria inf.",p:"Sc. Luigi Boer"},{n:150,m:"QUARTA",z:"Via Gesù e Maria inf.",p:"Sc. Luigi Boer"},{n:151,m:"QUARTA",z:"Via Gesù e Maria inf.",p:"Sc. Luigi Boer"},{n:152,m:"QUARTA",z:"Via Gesù e Maria inf.",p:"Sc. Luigi Boer"},{n:153,m:"QUINTA",z:"Via Manzoni is. 522",p:"Sc. Cesare Battisti"},{n:154,m:"QUINTA",z:"Via Manzoni is. 522",p:"Sc. Cesare Battisti"},{n:155,m:"QUINTA",z:"Via Manzoni is. 522",p:"Sc. Cesare Battisti"},{n:156,m:"QUINTA",z:"Via Manzoni is. 522",p:"Sc. Cesare Battisti"},{n:157,m:"QUINTA",z:"Via Manzoni is. 522",p:"Sc. Cesare Battisti"},{n:158,m:"QUINTA",z:"Via Manzoni is. 522",p:"Sc. Cesare Battisti"},{n:159,m:"QUINTA",z:"Via Manzoni is. 522",p:"Sc. Cesare Battisti"},{n:160,m:"QUINTA",z:"Via Manzoni is. 522",p:"Sc. Cesare Battisti"},{n:161,m:"QUINTA",z:"Via Manzoni is. 522",p:"Sc. Cesare Battisti"},{n:162,m:"QUINTA",z:"Vill. Ritiro",p:"Sc. Cesareo"},{n:163,m:"QUINTA",z:"Vill. Ritiro",p:"Sc. Cesareo"},{n:164,m:"QUINTA",z:"Vill. Ritiro",p:"Sc. Cesareo"},{n:165,m:"QUINTA",z:"Vill. Ritiro",p:"Sc. Cesareo"},{n:166,m:"QUINTA",z:"Vill. Ritiro",p:"Sc. Cesareo"},{n:167,m:"QUINTA",z:"Vill. Ritiro",p:"Sc. Cesareo"},{n:168,m:"QUINTA",z:"Vill. Ritiro",p:"Sc. Cesareo"},{n:169,m:"QUINTA",z:"Vill. Ritiro",p:"Sc. Cesareo"},{n:170,m:"QUINTA",z:"Villa Lina - Giostra",p:"Sc. Vann'Antò"},{n:171,m:"QUINTA",z:"Villa Lina - Giostra",p:"Sc. Vann'Antò"},{n:172,m:"QUINTA",z:"Villa Lina - Giostra",p:"Sc. Vann'Antò"},{n:173,m:"QUINTA",z:"Villa Lina - Giostra",p:"Sc. Vann'Antò"},{n:174,m:"QUINTA",z:"Villa Lina - Giostra",p:"Sc. Vann'Antò"},{n:175,m:"QUINTA",z:"Villa Lina - Giostra",p:"Sc. Vann'Antò"},{n:176,m:"QUINTA",z:"Villa Lina - Giostra",p:"Sc. Vann'Antò"},{n:177,m:"QUINTA",z:"Villa Lina - Giostra",p:"Sc. Vann'Antò"},{n:178,m:"QUINTA",z:"Villa Lina - Giostra",p:"Sc. Vann'Antò"},{n:179,m:"QUINTA",z:"Via Olimpia - S. Licandro",p:"Sc. S. Francesco di Paola"},{n:180,m:"QUINTA",z:"Via Olimpia - S. Licandro",p:"Sc. S. Francesco di Paola"},{n:181,m:"QUINTA",z:"Via Olimpia - S. Licandro",p:"Sc. S. Francesco di Paola"},{n:182,m:"QUINTA",z:"Via Olimpia - S. Licandro",p:"Sc. S. Francesco di Paola"},{n:183,m:"QUINTA",z:"Via Olimpia - S. Licandro",p:"Sc. S. Francesco di Paola"},{n:184,m:"QUINTA",z:"Via Olimpia - S. Licandro",p:"Sc. S. Francesco di Paola"},{n:185,m:"QUINTA",z:"Via C. Pompea - Paradiso",p:"Sc. P. Donato"},{n:186,m:"QUINTA",z:"Via C. Pompea - Paradiso",p:"Sc. P. Donato"},{n:187,m:"QUINTA",z:"Via C. Pompea - Paradiso",p:"Sc. P. Donato"},{n:188,m:"QUINTA",z:"Via C. Pompea - Paradiso",p:"Sc. P. Donato"},{n:189,m:"QUINTA",z:"Via C. Pompea - Paradiso",p:"Sc. P. Donato"},{n:190,m:"QUINTA",z:"Via C. Pompea - Paradiso",p:"Sc. P. Donato"},{n:191,m:"QUINTA",z:"Via C. Pompea - Paradiso",p:"Sc. P. Donato"},{n:192,m:"QUINTA",z:"Via C. Pompea - Paradiso",p:"Sc. P. Donato"},{n:193,m:"QUINTA",z:"Via C. Pompea - Paradiso",p:"Sc. P. Donato"},{n:194,m:"QUINTA",z:"Viale Annunziata",p:"Sc. Vittorini"},{n:195,m:"QUINTA",z:"Viale Annunziata",p:"Sc. Vittorini"},{n:196,m:"QUINTA",z:"Viale Annunziata",p:"Sc. Vittorini"},{n:197,m:"QUINTA",z:"Viale Annunziata",p:"Sc. Vittorini"},{n:198,m:"QUINTA",z:"Viale Annunziata",p:"Sc. Vittorini"},{n:199,m:"QUINTA",z:"Viale Annunziata",p:"Sc. Vittorini"},{n:200,m:"QUINTA",z:"Viale Annunziata",p:"Sc. Vittorini"},{n:201,m:"SESTA",z:"Pace",p:"Sc. Donato"},{n:202,m:"SESTA",z:"Pace",p:"Sc. Donato"},{n:203,m:"SESTA",z:"Sant'Agata",p:"Sc. Sant'Agata"},{n:204,m:"SESTA",z:"Sant'Agata",p:"Sc. Sant'Agata"},{n:205,m:"SESTA",z:"Ganzirri",p:"Scuola Elementare"},{n:206,m:"SESTA",z:"Ganzirri",p:"Scuola Elementare"},{n:207,m:"SESTA",z:"Ganzirri",p:"Scuola Elementare"},{n:208,m:"SESTA",z:"Torre Faro",p:"Scuola Elementare"},{n:209,m:"SESTA",z:"Torre Faro",p:"Scuola Elementare"},{n:210,m:"SESTA",z:"Torre Faro",p:"Scuola Elementare"},{n:211,m:"SESTA",z:"Torre Faro",p:"Scuola Elementare"},{n:212,m:"SESTA",z:"Torre Faro",p:"Scuola Elementare"},{n:213,m:"SESTA",z:"Sperone",p:"Scuola Elementare"},{n:214,m:"SESTA",z:"Sperone",p:"Scuola Elementare"},{n:215,m:"SESTA",z:"Faro Superiore",p:"Scuola Elementare"},{n:216,m:"SESTA",z:"Faro Superiore",p:"Scuola Elementare"},{n:217,m:"SESTA",z:"Faro Superiore",p:"Scuola Elementare"},{n:218,m:"SESTA",z:"Curcuraci",p:"Ex Scuola Elementare"},{n:219,m:"SETTIMA",z:"Massa Santa Lucia",p:"Ex Scuola Elementare"},{n:220,m:"SETTIMA",z:"Massa Santa Lucia",p:"Ex Scuola Elementare"},{n:221,m:"SETTIMA",z:"Massa San Giorgio",p:"Ex Scuola Elementare"},{n:222,m:"SETTIMA",z:"Castanea",p:"Scuola Elementare"},{n:223,m:"SETTIMA",z:"Castanea",p:"Scuola Elementare"},{n:224,m:"SETTIMA",z:"Spartà",p:"Ex Scuola Elementare"},{n:225,m:"SETTIMA",z:"Spartà",p:"Ex Scuola Elementare"},{n:226,m:"SETTIMA",z:"S. Saba",p:"Ex Scuola Elementare"},{n:227,m:"SETTIMA",z:"Piano Torre",p:"Ex Scuola Elementare"},{n:228,m:"SETTIMA",z:"Rodia",p:"Ex sede Circoscrizione XIII"},{n:229,m:"SETTIMA",z:"Salice",p:"Scuola Elementare"},{n:230,m:"SETTIMA",z:"Orto Liuzzo",p:"Ex Scuola Elementare"},{n:231,m:"SETTIMA",z:"Gesso",p:"Ex Scuola Elementare"},{n:232,m:"SECONDA",z:"Via Antarello - S. Filippo Sup.",p:"Sc. San Filippo Superiore"},{n:233,m:"TERZA",z:"Via Oglio Vecchio - Bordonaro",p:"Sc. Ettore Castronovo"},{n:234,m:"TERZA",z:"Via Oglio Vecchio - Bordonaro",p:"Sc. Ettore Castronovo"},{n:235,m:"TERZA",z:"Via Oglio Vecchio - Bordonaro",p:"Sc. Ettore Castronovo"},{n:236,m:"TERZA",z:"Via Oglio Vecchio - Bordonaro",p:"Sc. Ettore Castronovo"},{n:237,m:"TERZA",z:"Via Oglio Vecchio - Bordonaro",p:"Sc. Ettore Castronovo"},{n:238,m:"TERZA",z:"Via Oglio Vecchio - Bordonaro",p:"Sc. Ettore Castronovo"},{n:239,m:"TERZA",z:"Via Oglio Vecchio - Bordonaro",p:"Sc. Ettore Castronovo"},{n:240,m:"TERZA",z:"Via Oglio Vecchio - Bordonaro",p:"Sc. Ettore Castronovo"},{n:241,m:"TERZA",z:"Via Oglio Vecchio - Bordonaro",p:"Sc. Ettore Castronovo"},{n:242,m:"TERZA",z:"Via Oglio Vecchio - Bordonaro",p:"Sc. Ettore Castronovo"},{n:243,m:"TERZA",z:"Via Oglio Vecchio - Bordonaro",p:"Sc. Ettore Castronovo"},{n:244,m:"TERZA",z:"Vill. Cumia Inferiore",p:"Canonica Cumia Inf."},{n:245,m:"TERZA",z:"Vill. Cumia Inferiore",p:"Canonica Cumia Inf."},{n:246,m:"PRIMA",z:"Via Risorgimento, 1",p:"Sc. Galati Marina"},{n:247,m:"PRIMA",z:"Larderia Inferiore",p:"Sc. Larderia Inferiore"},{n:248,m:"SECONDA",z:"Via C. Cristina - S. Lucia",p:"Sc. Catalfamo"},{n:249,m:"SESTA",z:"Faro Superiore",p:"Scuola Elementare"},{n:250,m:"SECONDA",z:"Viale Gazzi",p:"POLICLINICO"},{n:251,m:"SECONDA",z:"Viale Gazzi",p:"POLICLINICO"},{n:252,m:"SESTA",z:"Torrente Papardo",p:"OSP. PAPARDO"},{n:253,m:"SESTA",z:"Ganzirri",p:"IST. ORT. MEZZOGIORNO"}
+];
+
+// ═══════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════
+let vD={};
+
+// ═══════════════════════════════════════
+//  FIREBASE / FIRESTORE - DATI CONDIVISI TRA PIÙ PC
+// ═══════════════════════════════════════
+const firebaseConfig = {
+  apiKey: "AIzaSyBoyk4_En0bgK-drHd2y9trIOmAkkUZk80",
+  authDomain: "elezioni-voti-comunali.firebaseapp.com",
+  projectId: "elezioni-voti-comunali",
+  storageBucket: "elezioni-voti-comunali.firebasestorage.app",
+  messagingSenderId: "663290092018",
+  appId: "1:663290092018:web:62ba59b57fcbb0dfa1736b",
+  measurementId: "G-MSR45YEZR1"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+const sezioniRef = db.collection('sezioni');
+
+let firebaseReady=false;
+let isSaving=false;
+
+// Migrazione facoltativa: se sul PC esistono vecchi dati localStorage, li copia una sola volta su Firestore.
+async function migrateLocalStorageOnce(){
+  try{
+    if(localStorage.getItem('vME_v3_migrated_to_firestore')==='yes') return;
+    const oldData=JSON.parse(localStorage.getItem('vME_v3')||'{}');
+    const keys=Object.keys(oldData||{});
+    if(!keys.length){localStorage.setItem('vME_v3_migrated_to_firestore','yes');return;}
+    if(!confirm('Ho trovato dati salvati solo su questo PC. Vuoi copiarli nel database condiviso Firestore?')){
+      localStorage.setItem('vME_v3_migrated_to_firestore','yes');return;
+    }
+    const batch=db.batch();
+    keys.forEach(k=>batch.set(sezioniRef.doc(String(k)), oldData[k]||{}));
+    await batch.commit();
+    localStorage.setItem('vME_v3_migrated_to_firestore','yes');
+  }catch(e){console.warn('Migrazione localStorage non riuscita:',e);}
+}
+
+sezioniRef.onSnapshot((snap)=>{
+  const next={};
+  snap.forEach(doc=>{next[doc.id]=doc.data()||{};});
+  vD=next;
+  firebaseReady=true;
+  renderSB();
+  renderHome();
+  if(cS) renderInput();
+},(err)=>{
+  console.error('Errore Firestore:',err);
+  alert('Errore collegamento Firestore. Controlla regole e connessione internet.');
+});
+
+migrateLocalStorageOnce();
+// vD[sezN]={sind:{},muni:{},lista:{},pref:{},quart:{},schede:{}}
+// vD[sezN].quart[listaIdx][candIdx] = voti
+
+let cS=null,cL=1;
+let fS=[...SEZIONI];
+
+function gD(n){if(!vD[n])vD[n]={sind:{},muni:{},lista:{},pref:{},quart:{},schede:{}}; if(!vD[n].schede)vD[n].schede={}; return vD[n];}
+function gSind(n,id){return(vD[n]||{}).sind?.[id]??'';}
+function gMuni(n,c){return(vD[n]||{}).muni?.[c]??'';}
+function gLista(n,l){return(vD[n]||{}).lista?.[l]??'';}
+function gPref(n,l,i){return(vD[n]||{}).pref?.[l]?.[i]??'';}
+function gQuart(n,li,ci){return(vD[n]||{}).quart?.[li]?.[ci]??'';}
+function gScheda(n,k){return(vD[n]||{}).schede?.[k]??'';}
+
+// ═══════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════
+function showV(v){
+  document.querySelectorAll('.view').forEach(e=>e.classList.remove('on'));
+  document.querySelectorAll('.nb').forEach(e=>e.classList.remove('on'));
+  if(v==='home'){
+    document.getElementById('HV').classList.add('on');
+    document.getElementById('nH').classList.add('on');
+    renderHome();
+  } else {
+    document.getElementById('IV').classList.add('on');
+    document.getElementById('nI').classList.add('on');
+    renderSB();
+  }
+}
+
+// ═══════════════════════════════════════
+//  HOME
+// ═══════════════════════════════════════
+function renderHome(){
+  const done=Object.keys(vD).length;
+  document.getElementById('kD').textContent=done;
+  document.getElementById('kF').style.width=(done/253*100)+'%';
+  document.getElementById('hD').textContent=done;
+  document.getElementById('pF').style.width=(done/253*100)+'%';
+  const kVLs=document.getElementById('kVLs'); if(kVLs)kVLs.textContent=LISTE.length+' liste consiglio';
+
+  let totVL=0,totPR=0,totBI=0,totNU=0;
+  LISTE.forEach(l=>{SEZIONI.forEach(s=>{totVL+=Number(gLista(s.n,l.id))||0;if(vD[s.n]?.pref?.[l.id])Object.values(vD[s.n].pref[l.id]).forEach(v=>totPR+=Number(v)||0);});});
+  SEZIONI.forEach(s=>{totBI+=Number(gScheda(s.n,'bianche'))||0;totNU+=Number(gScheda(s.n,'nulle'))||0;});
+  document.getElementById('kVL').textContent=totVL.toLocaleString('it');
+  document.getElementById('kPR').textContent=totPR.toLocaleString('it');
+  const kBI=document.getElementById('kBI'); if(kBI)kBI.textContent=totBI.toLocaleString('it');
+  const kNU=document.getElementById('kNU'); if(kNU)kNU.textContent=totNU.toLocaleString('it');
+
+  // SINDACI
+  const ts=SIND.reduce((a,s)=>{a[s.id]=SEZIONI.reduce((b,se)=>b+(Number(gSind(se.n,s.id))||0),0);return a;},{});
+  const gts=Object.values(ts).reduce((a,b)=>a+b,0);
+  const sg=document.getElementById('hSind');sg.innerHTML='';
+  SIND.forEach(s=>{
+    const v=ts[s.id]||0;const p=gts>0?((v/gts)*100).toFixed(1):'—';
+    const d=document.createElement('div');d.className='sc';d.style.cssText=`--c:${s.c}`;
+    d.innerHTML=`<div class="se">${s.e}</div><div class="sn">${s.n}</div><div class="sv">${v.toLocaleString('it')}</div><div class="sp">${p}%</div>`;
+    sg.appendChild(d);
+  });
+
+  // LISTE CC
+  const lg=document.getElementById('hListe');lg.innerHTML='';
+  LISTE.forEach(l=>{
+    const tv=SEZIONI.reduce((a,s)=>a+(Number(gLista(s.n,l.id))||0),0);
+    const tp=SEZIONI.reduce((a,s)=>{if(!vD[s.n]?.pref?.[l.id])return a;return a+Object.values(vD[s.n].pref[l.id]).reduce((b,v)=>b+(Number(v)||0),0);},0);
+    const sd=SEZIONI.filter(s=>gLista(s.n,l.id)!=='').length;
+    const d=document.createElement('div');d.className='lc';d.style.cssText=`--lc:${l.c}`;
+    d.innerHTML=`<div class="li"><div class="ln">Lista ${l.id}</div><div class="lnm">${l.n}</div><div class="ls">${sd} sez · ${tp.toLocaleString('it')} pref</div></div>
+      <div class="lv"><div class="lvn">${tv.toLocaleString('it')}</div><div class="lvl">voti lista</div></div>`;
+    d.onclick=()=>{cL=l.id;showV('input');};
+    lg.appendChild(d);
+  });
+
+  // PRESIDENTI MUNI
+  const mg=document.getElementById('hMuni');mg.innerHTML='';
+  Object.entries(MPRES).forEach(([mun,cands])=>{
+    const d=document.createElement('div');d.className='mhc';
+    d.innerHTML=`<div class="mht">${mun} Municipalità</div>`+
+      cands.map(ca=>{
+        const t=SEZIONI.filter(s=>s.m===mun).reduce((a,s)=>a+(Number((vD[s.n]||{}).muni?.[ca.c])||0),0);
+        return `<div class="mhr"><span class="mhco ${CLCSS[ca.c]}">${CL[ca.c]}</span><span class="mhcn">${ca.n}</span><span class="mhcv">${t.toLocaleString('it')}</span></div>`;
+      }).join('');
+    mg.appendChild(d);
+  });
+
+  // CONSIGLI DI QUARTIERE
+  const qg=document.getElementById('hQuart');qg.innerHTML='';
+  Object.entries(QDATA).forEach(([mun,qd])=>{
+    const d=document.createElement('div');d.className='qhc';
+    const sezM=SEZIONI.filter(s=>s.m===mun);
+    let rows='';
+    qd.liste.forEach((ql,li)=>{
+      const tot=sezM.reduce((a,s)=>a+(ql.c.reduce((b,_,ci)=>b+(Number(gQuart(s.n,`${mun}_${li}`,ci))||0),0)),0);
+      rows+=`<div class="qhr"><span class="qhl">${ql.n}</span><span class="qhv">${tot.toLocaleString('it')}<span class="qhm">pref</span></span></div>`;
+    });
+    d.innerHTML=`<div class="qht"><span>🏘️ ${mun} Municipalità</span><span style="font-size:11px;color:var(--mu)">${qd.liste.length} liste</span></div>${rows}`;
+    qg.appendChild(d);
+  });
+}
+
+
+// ═══════════════════════════════════════
+//  INPUT SEZIONI
+// ═══════════════════════════════════════
+function hasData(n){
+  const d=vD[n];
+  if(!d)return false;
+  return ['sind','muni','lista','pref','quart','schede'].some(k=>d[k] && JSON.stringify(d[k])!=='{}');
+}
+function filterSez(){
+  const q=(document.getElementById('srch')?.value||'').toLowerCase();
+  fS=SEZIONI.filter(s=>String(s.n).includes(q)||s.m.toLowerCase().includes(q)||s.z.toLowerCase().includes(q)||s.p.toLowerCase().includes(q));
+  renderSB();
+}
+function renderSB(){
+  const sl=document.getElementById('sL'); if(!sl)return;
+  sl.innerHTML='';
+  const by={}; fS.forEach(s=>{(by[s.m]||(by[s.m]=[])).push(s);});
+  Object.entries(by).forEach(([m,arr])=>{
+    const g=document.createElement('div');g.className='mg';
+    g.innerHTML=`<div class="ml">${m} Municipalità</div>`;
+    arr.forEach(s=>{
+      const b=document.createElement('button');b.className='sbb'+(cS===s.n?' on':'');
+      b.innerHTML=`<span class="sbn">${s.n}</span><span class="sbz">${s.z}</span>${hasData(s.n)?'<span class="dd"></span>':''}`;
+      b.onclick=()=>{cS=s.n;renderInput();renderSB();};
+      g.appendChild(b);
+    });
+    sl.appendChild(g);
+  });
+  const done=Object.keys(vD).filter(hasData).length;
+  const pF=document.getElementById('pF'); if(pF)pF.style.width=(done/253*100)+'%';
+}
+function numInput(cls,val,attrs=''){
+  return `<input class="${cls}" type="number" min="0" inputmode="numeric" value="${val??''}" ${attrs}>`;
+}
+function adjustInput(btn,delta){
+  const inp=btn.parentElement.querySelector('input');
+  const v=Math.max(0,(Number(inp.value)||0)+delta); inp.value=v||'';
+}
+function renderListBar(){
+  const bar=document.getElementById('lsb'); if(!bar)return;
+  bar.innerHTML='<span class="lsbl">Lista:</span>';
+  LISTE.forEach(l=>{
+    const b=document.createElement('button');b.className='lsbtn'+(cL===l.id?' on':'');b.style.cssText=`--lc:${l.c}`;
+    b.textContent=`${l.id}. ${l.n}`; b.onclick=()=>{cL=l.id;renderInput();};
+    bar.appendChild(b);
+  });
+}
+function renderInput(){
+  renderListBar();
+  const cta=document.getElementById('cta'), svb=document.getElementById('svb');
+  if(!cS){if(svb)svb.style.display='none';return;}
+  if(svb)svb.style.display='flex';
+  const s=SEZIONI.find(x=>x.n===cS), d=gD(cS), lista=LISTE.find(l=>l.id===cL)||LISTE[0];
+  let html=`<div class="secb"><div class="secbn">${s.n}</div><div class="secbi"><strong>${s.z}</strong><span>${s.p} · ${s.m} Municipalità</span></div></div>`;
+  html+=`<div class="ss">Schede della sezione</div><div class="sig">
+    <div class="sic" style="--c:#94a3b8"><div class="sin">Schede bianche</div><div class="sir"><button class="sis" onclick="adjustInput(this,-1)">−</button>${numInput('sii',gScheda(cS,'bianche'),'data-scheda="bianche"')}<button class="sis" onclick="adjustInput(this,1)">+</button></div></div>
+    <div class="sic" style="--c:#ef4444"><div class="sin">Schede nulle</div><div class="sir"><button class="sis" onclick="adjustInput(this,-1)">−</button>${numInput('sii',gScheda(cS,'nulle'),'data-scheda="nulle"')}<button class="sis" onclick="adjustInput(this,1)">+</button></div></div>
+  </div>`;
+  html+='<div class="ss">Candidati a sindaco</div><div class="sig">'+SIND.map(c=>`<div class="sic" style="--c:${c.c}"><div class="sin">${c.n}</div><div class="sir"><button class="sis" onclick="adjustInput(this,-1)">−</button>${numInput('sii',gSind(cS,c.id),`data-sind="${c.id}"`)}<button class="sis" onclick="adjustInput(this,1)">+</button></div></div>`).join('')+'</div>';
+  const mp=MPRES[s.m]||[];
+  html+=`<div class="ss">Presidenti ${s.m} Municipalità</div><div class="mig"><div class="mic"><div class="mit">Candidati presidente</div>`+mp.map(c=>`<div class="mir"><span class="mico ${CLCSS[c.c]}">${CL[c.c]}</span><span class="micn">${c.n}</span>${numInput('mii',gMuni(cS,c.c),`data-muni="${c.c}"`)}</div>`).join('')+'</div></div>';
+  html+=`<div class="ss">Voti di lista — Consiglio Comunale</div><div class="lig">`+LISTE.map(l=>`<div class="lic2" style="--lc:${l.c}" onclick="cL=${l.id};renderInput()"><div class="lih"><span class="linm">${l.n}</span><span class="liid">Lista ${l.id}</span></div><div class="lir"><button class="lis" onclick="event.stopPropagation();adjustInput(this,-1)">−</button>${numInput('lii',gLista(cS,l.id),`data-lista="${l.id}" onclick="event.stopPropagation()"`)}<button class="lis" onclick="event.stopPropagation();adjustInput(this,1)">+</button></div></div>`).join('')+'</div>';
+  html+=`<span class="mt">Preferenze lista ${lista.id}</span><div class="ss">${lista.n}</div>`;
+  if(lista.cands && lista.cands.length){
+    html+='<div class="cg">'+lista.cands.map((n,i)=>`<div class="cr ${gPref(cS,lista.id,i)!==''?'hv':''}"><span class="ci">${i+1}</span><span class="cn">${n}</span>${numInput('ci2',gPref(cS,lista.id,i),`data-pref-list="${lista.id}" data-pref-idx="${i}"`)}</div>`).join('')+'</div>';
+  }else{
+    html+='<div class="ph" style="min-height:120px"><div class="php">Per questa lista sono stati aggiunti solo i voti di lista. Nessun candidato/preferenza inserito.</div></div>';
+  }
+  const qd=QDATA[s.m];
+  if(qd){
+    html+=`<div class="ss">Candidati Consiglio di Quartiere — ${s.m}</div>`;
+    qd.liste.forEach((ql,li)=>{
+      const key=`${s.m}_${li}`;
+      html+=`<div class="qcs"><div class="qch">${ql.n}</div><div class="cg">`+ql.c.map((n,ci)=>`<div class="cr ${gQuart(cS,key,ci)!==''?'hv':''}"><span class="ci">${ci+1}</span><span class="cn">${n}</span>${numInput('ci2',gQuart(cS,key,ci),`data-quart-list="${key}" data-quart-idx="${ci}"`)}</div>`).join('')+'</div></div>';
+    });
+  }
+  cta.innerHTML=html;
+}
+async function saveSez(){
+  if(!cS || isSaving)return;
+  isSaving=true;
+  const sezId=String(cS);
+  const d={sind:{},muni:{},lista:{},pref:{},quart:{},schede:{},updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
+  document.querySelectorAll('[data-scheda]').forEach(i=>{if(i.value!=='')d.schede[i.dataset.scheda]=Number(i.value)||0;});
+  document.querySelectorAll('[data-sind]').forEach(i=>{if(i.value!=='')d.sind[i.dataset.sind]=Number(i.value)||0;});
+  document.querySelectorAll('[data-muni]').forEach(i=>{if(i.value!=='')d.muni[i.dataset.muni]=Number(i.value)||0;});
+  document.querySelectorAll('[data-lista]').forEach(i=>{if(i.value!=='')d.lista[i.dataset.lista]=Number(i.value)||0;});
+  document.querySelectorAll('[data-pref-list]').forEach(i=>{if(i.value!==''){const l=i.dataset.prefList;(d.pref[l]||(d.pref[l]={}))[i.dataset.prefIdx]=Number(i.value)||0;}});
+  document.querySelectorAll('[data-quart-list]').forEach(i=>{if(i.value!==''){const l=i.dataset.quartList;(d.quart[l]||(d.quart[l]={}))[i.dataset.quartIdx]=Number(i.value)||0;}});
+  try{
+    const hasAny=['sind','muni','lista','pref','quart','schede'].some(k=>d[k] && JSON.stringify(d[k])!=='{}');
+    if(hasAny){
+      await sezioniRef.doc(sezId).set(d,{merge:false});
+      vD[sezId]=d;
+    }else{
+      await sezioniRef.doc(sezId).delete();
+      delete vD[sezId];
+    }
+    const ok=document.getElementById('sOk'); if(ok){ok.classList.add('on');setTimeout(()=>ok.classList.remove('on'),1200);}
+    renderSB(); renderHome(); renderInput();
+  }catch(e){
+    console.error('Errore salvataggio Firestore:',e);
+    alert('Errore nel salvataggio su Firestore. Controlla connessione e regole.');
+  }finally{isSaving=false;}
+}
+async function clearSez(){
+  if(!cS)return;
+  if(confirm('Cancellare tutti i dati inseriti per questa sezione?')){
+    try{
+      await sezioniRef.doc(String(cS)).delete();
+      delete vD[cS];
+      renderSB();renderInput();renderHome();
+    }catch(e){
+      console.error('Errore cancellazione Firestore:',e);
+      alert('Errore nella cancellazione su Firestore.');
+    }
+  }
+}
+function exportExcel(){
+  const rows=[];
+  SEZIONI.forEach(s=>{
+    const base={Sezione:s.n,Municipalita:s.m,Zona:s.z,Plesso:s.p,Schede_Bianche:gScheda(s.n,'bianche')||0,Schede_Nulle:gScheda(s.n,'nulle')||0};
+    SIND.forEach(c=>base['Sindaco_'+c.n]=gSind(s.n,c.id)||0);
+    (MPRES[s.m]||[]).forEach(c=>base['Presidente_Municipalita_'+c.n]=gMuni(s.n,c.c)||0);
+    LISTE.forEach(l=>base['Lista_'+l.id+'_'+l.n]=gLista(s.n,l.id)||0);
+    rows.push(base);
+  });
+  const pref=[];
+  SEZIONI.forEach(s=>LISTE.forEach(l=>(l.cands||[]).forEach((n,i)=>{const v=gPref(s.n,l.id,i); if(v!=='')pref.push({Sezione:s.n,Lista:l.n,Candidato:n,Voti:Number(v)||0});})));
+  const quart=[];
+  SEZIONI.forEach(s=>{const qd=QDATA[s.m]; if(!qd)return; qd.liste.forEach((ql,li)=>ql.c.forEach((n,ci)=>{const v=gQuart(s.n,`${s.m}_${li}`,ci); if(v!=='')quart.push({Sezione:s.n,Municipalita:s.m,Lista:ql.n,Candidato:n,Voti:Number(v)||0});}));});
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Sezioni');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(pref),'Preferenze comunale');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(quart),'Preferenze quartiere');
+  XLSX.writeFile(wb,'voti_elezioni_messina_2024.xlsx');
+}
+
+renderHome();
+renderSB();
+</script>
+</body>
+</html>
